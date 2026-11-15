@@ -1,0 +1,30 @@
+{
+  "name": "moni",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Susisu <susisu2413@yahoo.co.jp>",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint --fix",
+    "lint:check": "oxlint",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:dev": "vitest dev"
+  },
+  "devDependencies": {
+    "@susisu/oxlint-config": "^0.0.1",
+    "@types/node": "^26.6.6",
+    "oxfmt": "^0.78.0",
+    "oxlint": "^1.93.0",
+    "oxlint-tsgolint": "^7.0.2007",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  }
+}
