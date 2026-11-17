@@ -20,6 +20,7 @@
   "devDependencies": {
     "@susisu/oxlint-config": "^0.0.1",
     "@types/node": "^26.6.6",
+    "@webgpu/types": "^0.1.74",
     "oxfmt": "^0.78.0",
     "oxlint": "^1.93.0",
     "oxlint-tsgolint": "^7.0.2007",
