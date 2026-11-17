@@ -1,0 +1,20 @@
+export type VideoProgram = {
+  /** Length of the loop in beats. A multiple of 8. */
+  readonly loopBeats: number;
+  readonly create: (env: VideoProgramEnv) => Promise<VideoProgramInstance>;
+};
+
+export type VideoProgramEnv = {
+  readonly device: GPUDevice;
+  /** The texture to draw to, of the same size as the screen. Its alpha is premultiplied. */
+  readonly target: GPUTexture;
+};
+
+export type VideoProgramInstance = {
+  /**
+   * Encodes commands that draw the frame at `t`, the time in beats from the start of the loop,
+   * which is in [0, loopBeats).
+   */
+  readonly encode: (encoder: GPUCommandEncoder, t: number) => void;
+  readonly destroy: () => void;
+};

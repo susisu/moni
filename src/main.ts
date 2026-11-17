@@ -1,8 +1,9 @@
 import { createCompositor } from "./compositor.ts";
+import { createChannel, loopTime } from "./core/channel.ts";
 import { advanceBeats, createClock } from "./core/clock.ts";
 import { requestDevice } from "./gpu.ts";
-import { createPlaceholderInput } from "./placeholder-input.ts";
 import { startTicker } from "./ticker.ts";
+import { videoPrograms } from "./video-programs/index.ts";
 
 const canvas = document.getElementById("screen");
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -20,9 +21,13 @@ device.lost.then((info) => {
 });
 
 const compositor = createCompositor(device, canvas);
-const input = createPlaceholderInput(device, compositor.channelTexture);
 
 const clock = createClock();
+const channel = createChannel(videoPrograms.placeholder);
+const programInstance = await channel.program.create({
+  device,
+  target: compositor.channelTexture,
+});
 
 // Reused on every frame to avoid allocations.
 const commandBuffers: GPUCommandBuffer[] = [];
@@ -37,7 +42,7 @@ startTicker((time) => {
     return;
   }
   const encoder = device.createCommandEncoder();
-  input.encode(encoder, clock.beats);
+  programInstance.encode(encoder, loopTime(clock.beats, channel.start, channel.program.loopBeats));
   compositor.encode(encoder);
   commandBuffers[0] = encoder.finish();
   device.queue.submit(commandBuffers);
