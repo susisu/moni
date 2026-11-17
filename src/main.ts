@@ -23,7 +23,7 @@ device.lost.then((info) => {
 const compositor = createCompositor(device, canvas);
 
 const clock = createClock();
-const channel = createChannel(videoPrograms.placeholder);
+const channel = createChannel(videoPrograms.triangleRing);
 const programInstance = await channel.program.create({
   device,
   target: compositor.channelTexture,

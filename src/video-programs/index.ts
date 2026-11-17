@@ -1,6 +1,6 @@
 import type { VideoProgram } from "../video-program.ts";
-import { placeholder } from "./placeholder.ts";
+import { triangleRing } from "./triangle-ring.ts";
 
 export const videoPrograms = {
-  placeholder,
+  triangleRing,
 } satisfies { [key: string]: VideoProgram };
