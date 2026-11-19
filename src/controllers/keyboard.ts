@@ -1,4 +1,5 @@
 import type { ClockControls } from "../core/clock.ts";
+import { estimateBpm, tap, type Taps } from "./tap-tempo.ts";
 
 /** How much a nudge speeds up or slows down the clock. */
 const NUDGE_RATIO = 0.05;
@@ -6,6 +7,7 @@ const NUDGE_RATIO = 0.05;
 /**
  * Listens to the keyboard and operates the clock.
  *
+ * - Space: tap tempo
  * - Left Shift (hold): nudge slower
  * - Right Shift (hold): nudge faster
  * - Tab: skip
@@ -18,8 +20,24 @@ export function startKeyboardController(clock: ClockControls): void {
     clock.setRate(1 + direction * NUDGE_RATIO);
   };
 
+  let taps: Taps | undefined = undefined;
+  const handleTap = (time: number): void => {
+    taps = tap(taps, time);
+    const bpm = estimateBpm(taps);
+    if (bpm !== undefined) {
+      clock.setBpm(bpm);
+    }
+  };
+
   globalThis.addEventListener("keydown", (event) => {
     switch (event.code) {
+      case "Space":
+        // Prevents scrolling.
+        event.preventDefault();
+        if (!event.repeat) {
+          handleTap(event.timeStamp);
+        }
+        break;
       case "ShiftLeft":
         nudgingSlower = true;
         updateRate();
