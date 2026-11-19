@@ -1,6 +1,6 @@
 import { createCompositor } from "./compositor.ts";
 import { startKeyboardController } from "./controllers/keyboard.ts";
-import { createChannel, loopTime } from "./core/channel.ts";
+import { CHANNEL_COUNT, createChannel, loopTime } from "./core/channel.ts";
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
 import { requestDevice } from "./gpu.ts";
 import { startTicker } from "./ticker.ts";
@@ -25,11 +25,19 @@ const compositor = createCompositor(device, canvas);
 
 const clock = createClock();
 startKeyboardController(createClockControls(clock));
-const channel = createChannel(videoPrograms.triangleRing);
-const programInstance = await channel.program.create({
-  device,
-  target: compositor.channelTexture,
-});
+const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
+  createChannel(videoPrograms.triangleRing, i === 0 ? 1 : 0),
+);
+const order = channels.map((_, i) => i);
+const instances = await Promise.all(
+  channels.map(async (channel, i) => {
+    const target = compositor.channelTextures[i];
+    if (target === undefined) {
+      throw new Error(`No texture for channel ${i}`);
+    }
+    return { channel, instance: await channel.program.create({ device, target }) };
+  }),
+);
 
 // Reused on every frame to avoid allocations.
 const commandBuffers: GPUCommandBuffer[] = [];
@@ -44,8 +52,10 @@ startTicker((time) => {
     return;
   }
   const encoder = device.createCommandEncoder();
-  programInstance.encode(encoder, loopTime(clock.beats, channel.start, channel.program.loopBeats));
-  compositor.encode(encoder);
+  for (const { channel, instance } of instances) {
+    instance.encode(encoder, loopTime(clock.beats, channel.start, channel.program.loopBeats));
+  }
+  compositor.encode(encoder, channels, order);
   commandBuffers[0] = encoder.finish();
   device.queue.submit(commandBuffers);
 });

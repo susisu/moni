@@ -1,32 +1,56 @@
+import { CHANNEL_COUNT, type Channel } from "./core/channel.ts";
 import { FULLSCREEN_VERTEX_WGSL } from "./gpu.ts";
 
-/** Format of the channel texture. */
+/** Format of the channel textures. */
 export const CHANNEL_FORMAT: GPUTextureFormat = "rgba8unorm";
 
 export type Compositor = {
   /**
-   * The texture that the channel draws to, of the same size as the screen. Its alpha is
-   * premultiplied.
+   * The textures that the channels draw to, one for each channel, of the same size as the screen.
+   * Their alpha is premultiplied.
    */
-  readonly channelTexture: GPUTexture;
-  /** Encodes commands that draw the channel texture on the screen. */
-  readonly encode: (encoder: GPUCommandEncoder) => void;
+  readonly channelTextures: readonly GPUTexture[];
+  /**
+   * Encodes commands that composite the channels on the screen over black. `order` is the indices
+   * of the channels from the bottom layer to the top.
+   */
+  readonly encode: (
+    encoder: GPUCommandEncoder,
+    channels: readonly Channel[],
+    order: readonly number[],
+  ) => void;
 };
+
+const CHANNEL_INDICES = Array.from({ length: CHANNEL_COUNT }, (_, i) => i);
 
 const COMPOSITE_WGSL = /* wgsl */ `
 ${FULLSCREEN_VERTEX_WGSL}
 
-@group(0) @binding(0) var channel: texture_2d<f32>;
+struct Layer {
+  @align(16) channel: u32,
+  opacity: f32,
+}
+
+${CHANNEL_INDICES.map((i) => `@group(0) @binding(${i}) var channel${i}: texture_2d<f32>;`).join("\n")}
+@group(0) @binding(${CHANNEL_COUNT}) var<uniform> layers: array<Layer, ${CHANNEL_COUNT}>;
 
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
-  return textureLoad(channel, vec2u(position.xy), 0);
+  let p = vec2u(position.xy);
+  var colors = array(
+${CHANNEL_INDICES.map((i) => `    textureLoad(channel${i}, p, 0),`).join("\n")}
+  );
+  var color = vec3f(0.0);
+  for (var i = 0u; i < ${CHANNEL_COUNT}u; i++) {
+    let layer = layers[i];
+    let source = colors[layer.channel] * layer.opacity;
+    color = source.rgb + color * (1.0 - source.a);
+  }
+  return vec4f(color, 1.0);
 }
 `;
 
-const PREMULTIPLIED_OVER: GPUBlendState = {
-  color: { srcFactor: "one", dstFactor: "one-minus-src-alpha" },
-  alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha" },
-};
+/** Size of `Layer` in the shader, in 32-bit words. */
+const LAYER_WORDS = 4;
 
 export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): Compositor {
   const context = screen.getContext("webgpu");
@@ -36,21 +60,33 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: "opaque" });
 
-  const channelTexture = device.createTexture({
-    size: [screen.width, screen.height],
-    format: CHANNEL_FORMAT,
-    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+  const channelTextures = Array.from({ length: CHANNEL_COUNT }, () =>
+    device.createTexture({
+      size: [screen.width, screen.height],
+      format: CHANNEL_FORMAT,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+    }),
+  );
+
+  const layersU32 = new Uint32Array(CHANNEL_COUNT * LAYER_WORDS);
+  const layersF32 = new Float32Array(layersU32.buffer);
+  const layersBuffer = device.createBuffer({
+    size: layersU32.byteLength,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
   const module = device.createShaderModule({ code: COMPOSITE_WGSL });
   const pipeline = device.createRenderPipeline({
     layout: "auto",
     vertex: { module },
-    fragment: { module, targets: [{ format, blend: PREMULTIPLIED_OVER }] },
+    fragment: { module, targets: [{ format }] },
   });
   const bindGroup = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
-    entries: [{ binding: 0, resource: channelTexture.createView() }],
+    entries: [
+      ...channelTextures.map((texture, binding) => ({ binding, resource: texture.createView() })),
+      { binding: CHANNEL_COUNT, resource: { buffer: layersBuffer } },
+    ],
   });
 
   // Reused on every frame, replacing the view of the current canvas texture.
@@ -59,8 +95,20 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
   const passDescriptor: GPURenderPassDescriptor = { colorAttachments };
 
   return {
-    channelTexture,
-    encode: (encoder) => {
+    channelTextures,
+    encode: (encoder, channels, order) => {
+      let offset = 0;
+      for (const index of order) {
+        const channel = channels[index];
+        if (channel === undefined) {
+          throw new RangeError(`Channel index out of range: ${index}`);
+        }
+        layersU32[offset] = index;
+        layersF32[offset + 1] = channel.opacity;
+        offset += LAYER_WORDS;
+      }
+      device.queue.writeBuffer(layersBuffer, 0, layersU32);
+
       const view = context.getCurrentTexture().createView();
       if (colorAttachment === undefined) {
         colorAttachment = { view, clearValue: [0, 0, 0, 1], loadOp: "clear", storeOp: "store" };
