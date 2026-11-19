@@ -1,4 +1,4 @@
-import { CHANNEL_COUNT, type Channel } from "./core/channel.ts";
+import { type BlendMode, CHANNEL_COUNT, type Channel } from "./core/channel.ts";
 import { FULLSCREEN_VERTEX_WGSL } from "./gpu.ts";
 
 /** Format of the channel textures. */
@@ -21,6 +21,14 @@ export type Compositor = {
   ) => void;
 };
 
+const BLEND_MODE_IDS: { readonly [M in BlendMode]: number } = {
+  normal: 0,
+  add: 1,
+  multiply: 2,
+  screen: 3,
+  difference: 4,
+};
+
 const CHANNEL_INDICES = Array.from({ length: CHANNEL_COUNT }, (_, i) => i);
 
 const COMPOSITE_WGSL = /* wgsl */ `
@@ -29,10 +37,22 @@ ${FULLSCREEN_VERTEX_WGSL}
 struct Layer {
   @align(16) channel: u32,
   opacity: f32,
+  blend_mode: u32,
 }
 
 ${CHANNEL_INDICES.map((i) => `@group(0) @binding(${i}) var channel${i}: texture_2d<f32>;`).join("\n")}
 @group(0) @binding(${CHANNEL_COUNT}) var<uniform> layers: array<Layer, ${CHANNEL_COUNT}>;
+
+// Blends an opaque backdrop color b with a straight (not premultiplied) source color s.
+fn blend(mode: u32, b: vec3f, s: vec3f) -> vec3f {
+  switch mode {
+    case ${BLEND_MODE_IDS.add}u: { return min(b + s, vec3f(1.0)); }
+    case ${BLEND_MODE_IDS.multiply}u: { return b * s; }
+    case ${BLEND_MODE_IDS.screen}u: { return b + s - b * s; }
+    case ${BLEND_MODE_IDS.difference}u: { return abs(b - s); }
+    case ${BLEND_MODE_IDS.normal}u, default: { return s; }
+  }
+}
 
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let p = vec2u(position.xy);
@@ -42,8 +62,11 @@ ${CHANNEL_INDICES.map((i) => `    textureLoad(channel${i}, p, 0),`).join("\n")}
   var color = vec3f(0.0);
   for (var i = 0u; i < ${CHANNEL_COUNT}u; i++) {
     let layer = layers[i];
-    let source = colors[layer.channel] * layer.opacity;
-    color = source.rgb + color * (1.0 - source.a);
+    let source = colors[layer.channel];
+    if (source.a > 0.0) {
+      let blended = blend(layer.blend_mode, color, source.rgb / source.a);
+      color = mix(color, blended, source.a * layer.opacity);
+    }
   }
   return vec4f(color, 1.0);
 }
@@ -105,6 +128,7 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
         }
         layersU32[offset] = index;
         layersF32[offset + 1] = channel.opacity;
+        layersU32[offset + 2] = BLEND_MODE_IDS[channel.blendMode];
         offset += LAYER_WORDS;
       }
       device.queue.writeBuffer(layersBuffer, 0, layersU32);
