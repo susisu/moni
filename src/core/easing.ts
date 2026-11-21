@@ -1,4 +1,4 @@
-export const EASING_CURVES = ["in", "out", "inOut"] as const;
+export const EASING_CURVES = ["inOut", "in", "out"] as const;
 
 export type EasingCurve = (typeof EASING_CURVES)[number];
 
@@ -18,7 +18,7 @@ export type Easing = {
 };
 
 export function createEasing(): Easing {
-  return { curve: "in", strength: 0, segmentBeats: 8 };
+  return { curve: "inOut", strength: 0, segmentBeats: 8 };
 }
 
 /** Returns the curve `step` positions after `curve` in `EASING_CURVES`, wrapping around. */

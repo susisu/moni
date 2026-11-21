@@ -11,13 +11,13 @@ import {
 
 describe("stepEasingCurve", () => {
   it("returns the next or previous curve", () => {
-    expect(stepEasingCurve("out", 1)).toBe("inOut");
-    expect(stepEasingCurve("out", -1)).toBe("in");
+    expect(stepEasingCurve("in", 1)).toBe("out");
+    expect(stepEasingCurve("in", -1)).toBe("inOut");
   });
 
   it("wraps around at the ends", () => {
-    expect(stepEasingCurve("inOut", 1)).toBe("in");
-    expect(stepEasingCurve("in", -1)).toBe("inOut");
+    expect(stepEasingCurve("out", 1)).toBe("inOut");
+    expect(stepEasingCurve("inOut", -1)).toBe("out");
   });
 });
 
