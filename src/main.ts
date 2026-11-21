@@ -8,6 +8,7 @@ import {
   loopTime,
 } from "./core/channel.ts";
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
+import { easeTime } from "./core/easing.ts";
 import { requestDevice } from "./gpu.ts";
 import { startTicker } from "./ticker.ts";
 import { videoPrograms } from "./video-programs/index.ts";
@@ -64,7 +65,9 @@ startTicker((time) => {
   }
   const encoder = device.createCommandEncoder();
   for (const { channel, instance } of instances) {
-    instance.encode(encoder, loopTime(clock.beats, channel.start, channel.program.loopBeats));
+    const { loopBeats } = channel.program;
+    const beats = loopTime(clock.beats, channel.start, loopBeats);
+    instance.encode(encoder, easeTime(beats, channel.easing, loopBeats));
   }
   compositor.encode(encoder, channels, layers.order);
   commandBuffers[0] = encoder.finish();

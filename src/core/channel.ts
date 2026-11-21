@@ -1,5 +1,6 @@
 import type { VideoProgram } from "../video-program.ts";
 import type { Clock } from "./clock.ts";
+import { createEasing, type Easing } from "./easing.ts";
 
 export const CHANNEL_COUNT = 4;
 
@@ -14,10 +15,11 @@ export type Channel = {
   /** Opacity in [0, 1] at which the channel is composited. */
   opacity: number;
   blendMode: BlendMode;
+  easing: Easing;
 };
 
 export function createChannel(program: VideoProgram, opacity: number): Channel {
-  return { start: 0, program, opacity, blendMode: "normal" };
+  return { start: 0, program, opacity, blendMode: "normal", easing: createEasing() };
 }
 
 /** Returns the time in beats from the start of the current loop, which is in [0, loopBeats). */
