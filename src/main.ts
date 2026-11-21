@@ -1,6 +1,12 @@
 import { createCompositor } from "./compositor.ts";
 import { startKeyboardController } from "./controllers/keyboard.ts";
-import { CHANNEL_COUNT, createChannel, createChannelControls, loopTime } from "./core/channel.ts";
+import {
+  CHANNEL_COUNT,
+  createChannel,
+  createChannelControls,
+  createLayers,
+  loopTime,
+} from "./core/channel.ts";
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
 import { requestDevice } from "./gpu.ts";
 import { startTicker } from "./ticker.ts";
@@ -27,8 +33,8 @@ const clock = createClock();
 const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
   createChannel(videoPrograms.triangleRing, i === 0 ? 1 : 0),
 );
-startKeyboardController(createClockControls(clock), createChannelControls(channels, clock));
-const order = channels.map((_, i) => i);
+const layers = createLayers(CHANNEL_COUNT);
+startKeyboardController(createClockControls(clock), createChannelControls(channels, layers, clock));
 const instances = await Promise.all(
   channels.map(async (channel, i) => {
     const target = compositor.channelTextures[i];
@@ -55,7 +61,7 @@ startTicker((time) => {
   for (const { channel, instance } of instances) {
     instance.encode(encoder, loopTime(clock.beats, channel.start, channel.program.loopBeats));
   }
-  compositor.encode(encoder, channels, order);
+  compositor.encode(encoder, channels, layers.order);
   commandBuffers[0] = encoder.finish();
   device.queue.submit(commandBuffers);
 });

@@ -3,7 +3,9 @@ import type { Clock } from "./clock.ts";
 
 export const CHANNEL_COUNT = 4;
 
-export type BlendMode = "normal" | "add" | "multiply" | "screen" | "difference";
+export const BLEND_MODES = ["normal", "add", "multiply", "screen", "difference"] as const;
+
+export type BlendMode = (typeof BLEND_MODES)[number];
 
 export type Channel = {
   /** The beat at which the loop of the program starts. */
@@ -28,12 +30,63 @@ export function startOnRestart(beats: number): number {
   return Math.floor(beats / 8) * 8;
 }
 
+/** Returns the blend mode `step` positions after `mode` in `BLEND_MODES`, wrapping around. */
+export function stepBlendMode(mode: BlendMode, step: number): BlendMode {
+  const count = BLEND_MODES.length;
+  const index = (((BLEND_MODES.indexOf(mode) + step) % count) + count) % count;
+  const stepped = BLEND_MODES[index];
+  if (stepped === undefined) {
+    throw new Error(`No blend mode at index ${index}`);
+  }
+  return stepped;
+}
+
+/** The order in which the channels are layered. */
+export type Layers = {
+  /** The indices of the channels from the bottom layer to the top. */
+  order: readonly number[];
+};
+
+export function createLayers(count: number): Layers {
+  return { order: Array.from({ length: count }, (_, i) => i) };
+}
+
+/**
+ * Returns `order` with `channel` moved to the position `to`, which is clamped between the bottom
+ * and the top.
+ */
+export function moveLayer(
+  order: readonly number[],
+  channel: number,
+  to: number,
+): readonly number[] {
+  if (!order.includes(channel)) {
+    throw new RangeError(`No channel ${channel} in the order`);
+  }
+  const others = order.filter((other) => other !== channel);
+  const position = Math.min(Math.max(to, 0), others.length);
+  return [...others.slice(0, position), channel, ...others.slice(position)];
+}
+
 /** Operations on the channels, through which controllers change them. */
 export type ChannelControls = {
   readonly restart: (index: number) => void;
+  readonly getOpacity: (index: number) => number;
+  /** Sets the opacity, clamped to [0, 1]. */
+  readonly setOpacity: (index: number, opacity: number) => void;
+  /** Switches the blend mode to the one `step` positions after, wrapping around. */
+  readonly stepBlendMode: (index: number, step: number) => void;
+  /** Moves the channel `step` layers toward the top, stopping at the top or the bottom. */
+  readonly moveLayerBy: (index: number, step: number) => void;
+  readonly moveLayerToTop: (index: number) => void;
+  readonly moveLayerToBottom: (index: number) => void;
 };
 
-export function createChannelControls(channels: readonly Channel[], clock: Clock): ChannelControls {
+export function createChannelControls(
+  channels: readonly Channel[],
+  layers: Layers,
+  clock: Clock,
+): ChannelControls {
   const getChannel = (index: number): Channel => {
     const channel = channels[index];
     if (channel === undefined) {
@@ -44,6 +97,26 @@ export function createChannelControls(channels: readonly Channel[], clock: Clock
   return {
     restart: (index) => {
       getChannel(index).start = startOnRestart(clock.beats);
+    },
+    getOpacity: (index) => getChannel(index).opacity,
+    setOpacity: (index, opacity) => {
+      getChannel(index).opacity = Math.min(Math.max(opacity, 0), 1);
+    },
+    stepBlendMode: (index, step) => {
+      const channel = getChannel(index);
+      channel.blendMode = stepBlendMode(channel.blendMode, step);
+    },
+    moveLayerBy: (index, step) => {
+      // oxlint-disable-next-line no-param-reassign
+      layers.order = moveLayer(layers.order, index, layers.order.indexOf(index) + step);
+    },
+    moveLayerToTop: (index) => {
+      // oxlint-disable-next-line no-param-reassign
+      layers.order = moveLayer(layers.order, index, layers.order.length - 1);
+    },
+    moveLayerToBottom: (index) => {
+      // oxlint-disable-next-line no-param-reassign
+      layers.order = moveLayer(layers.order, index, 0);
     },
   };
 }
