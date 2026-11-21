@@ -21,6 +21,33 @@ export function createEasing(): Easing {
   return { curve: "in", strength: 0, segmentBeats: 8 };
 }
 
+/** Returns the curve `step` positions after `curve` in `EASING_CURVES`, wrapping around. */
+export function stepEasingCurve(curve: EasingCurve, step: number): EasingCurve {
+  const count = EASING_CURVES.length;
+  const index = (((EASING_CURVES.indexOf(curve) + step) % count) + count) % count;
+  const stepped = EASING_CURVES[index];
+  if (stepped === undefined) {
+    throw new Error(`No easing curve at index ${index}`);
+  }
+  return stepped;
+}
+
+/**
+ * Returns the length `step` positions after `segmentBeats` in `SEGMENT_BEATS`, stopping at the
+ * shortest or the longest.
+ */
+export function stepSegmentBeats(segmentBeats: SegmentBeats, step: number): SegmentBeats {
+  const index = Math.min(
+    Math.max(SEGMENT_BEATS.indexOf(segmentBeats) + step, 0),
+    SEGMENT_BEATS.length - 1,
+  );
+  const stepped = SEGMENT_BEATS[index];
+  if (stepped === undefined) {
+    throw new Error(`No segment length at index ${index}`);
+  }
+  return stepped;
+}
+
 /** Returns the eased progress for a progress `u` in [0, 1]. */
 export function ease(curve: EasingCurve, u: number): number {
   switch (curve) {

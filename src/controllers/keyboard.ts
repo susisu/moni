@@ -6,26 +6,57 @@ import { estimateBpm, tap, type Taps } from "./tap-tempo.ts";
 /** How much a nudge speeds up or slows down the clock. */
 const NUDGE_RATIO = 0.05;
 
-/** How much the up and down keys change the opacity. */
-const OPACITY_STEP = 0.05;
+/** How much the up and down keys change the opacity and the easing strength. */
+const TOGGLED_VALUE_STEP = 0.05;
 
 /** The parameters of a channel that the left and right keys select from. */
-const PARAMETERS = ["opacity", "blendMode", "layer"] as const;
+const PARAMETERS = ["opacity", "blendMode", "layer", "easing", "easingStrength"] as const;
 
-/** How long it takes to fade the opacity to 1 or 0 by a toggle, from whatever opacity. */
+/** How long it takes to fade a value to 1 or 0 by a toggle, from whatever value. */
 const FADE_DURATION_MS = 1000;
 
-/** The state of the opacity toggle of a channel. */
-type OpacityToggle = {
-  readonly index: number;
-  /** Whether the toggle is on, in which case the opacity fades to 1 rather than 0. */
-  on: boolean;
-  /** The opacity and the time at which the current fade started, or undefined when not fading. */
-  fade: { readonly from: number; readonly startTime: DOMHighResTimeStamp } | undefined;
+/** A toggle that fades a value in [0, 1] to 1 or 0, alternately. */
+type Toggle = {
+  readonly switch: (time: DOMHighResTimeStamp) => void;
+  /** Raises or lowers the value by a step, or with `toEnd`, sets it to 1 or 0. Stops the fade. */
+  readonly change: (direction: "up" | "down", toEnd: boolean) => void;
+  /** Advances the fade to `time`. */
+  readonly update: (time: DOMHighResTimeStamp) => void;
 };
 
+function createToggle(get: () => number, set: (value: number) => void): Toggle {
+  let on = get() > 0;
+  let fade: { readonly from: number; readonly startTime: DOMHighResTimeStamp } | undefined =
+    undefined;
+  return {
+    switch: (time) => {
+      on = !on;
+      fade = { from: get(), startTime: time };
+    },
+    change: (direction, toEnd) => {
+      fade = undefined;
+      if (!toEnd) {
+        set(get() + (direction === "up" ? TOGGLED_VALUE_STEP : -TOGGLED_VALUE_STEP));
+      } else {
+        on = direction === "up";
+        set(on ? 1 : 0);
+      }
+    },
+    update: (time) => {
+      if (fade === undefined) {
+        return;
+      }
+      const elapsedMs = time - fade.startTime;
+      set(fadeValue(fade.from, on ? 1 : 0, elapsedMs, FADE_DURATION_MS));
+      if (elapsedMs >= FADE_DURATION_MS) {
+        fade = undefined;
+      }
+    },
+  };
+}
+
 export type KeyboardController = {
-  /** Advances the fades of the opacities to `time`. Call this on every frame. */
+  /** Advances the fades of the toggles to `time`. Call this on every frame. */
   readonly update: (time: DOMHighResTimeStamp) => void;
 };
 
@@ -39,11 +70,15 @@ export type KeyboardController = {
  * - 1-4: select a channel
  * - Option + 1-4: restart a channel
  * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately
+ * - A / S / D / F: fade the easing strength of channel 1-4 to 1 or 0, alternately
  * - Left / Right: select a parameter of the selected channel
  * - Up / Down: change the selected parameter
  *   - Opacity: raise / lower by a step. With Option, set to 1 / 0. Either stops the fade
  *   - Blend mode: switch to the previous / next mode
  *   - Layer: move up / down by one. With Option, move to the top / bottom
+ *   - Easing: switch to the previous / next curve. With Option, switch to the shorter / longer
+ *     segments
+ *   - Easing strength: same as the opacity
  */
 export function startKeyboardController(
   clock: ClockControls,
@@ -74,22 +109,33 @@ export function startKeyboardController(
     }
   };
 
-  const toggles: readonly OpacityToggle[] = Array.from({ length: CHANNEL_COUNT }, (_, index) => ({
-    index,
-    on: channels.getOpacity(index) > 0,
-    fade: undefined,
-  }));
-  const getToggle = (index: number): OpacityToggle => {
+  const opacityToggles: readonly Toggle[] = Array.from({ length: CHANNEL_COUNT }, (_, index) =>
+    createToggle(
+      () => channels.getOpacity(index),
+      (opacity) => channels.setOpacity(index, opacity),
+    ),
+  );
+  const strengthToggles: readonly Toggle[] = Array.from({ length: CHANNEL_COUNT }, (_, index) =>
+    createToggle(
+      () => channels.getEasingStrength(index),
+      (strength) => channels.setEasingStrength(index, strength),
+    ),
+  );
+  const getToggle = (toggles: readonly Toggle[], index: number): Toggle => {
     const toggle = toggles[index];
     if (toggle === undefined) {
-      throw new RangeError(`No opacity toggle for channel ${index}`);
+      throw new RangeError(`No toggle for channel ${index}`);
     }
     return toggle;
   };
-  const toggleOpacity = (index: number, time: DOMHighResTimeStamp): void => {
-    const toggle = getToggle(index);
-    toggle.on = !toggle.on;
-    toggle.fade = { from: channels.getOpacity(index), startTime: time };
+  const handleToggleKey = (
+    toggles: readonly Toggle[],
+    index: number,
+    event: KeyboardEvent,
+  ): void => {
+    if (!event.repeat) {
+      getToggle(toggles, index).switch(event.timeStamp);
+    }
   };
 
   let selectedParameter = 0;
@@ -103,21 +149,9 @@ export function startKeyboardController(
       return;
     }
     switch (parameter) {
-      case "opacity": {
-        const toggle = getToggle(selectedChannel);
-        toggle.fade = undefined;
-        if (!toEnd) {
-          channels.setOpacity(
-            selectedChannel,
-            channels.getOpacity(selectedChannel)
-              + (direction === "up" ? OPACITY_STEP : -OPACITY_STEP),
-          );
-        } else {
-          toggle.on = direction === "up";
-          channels.setOpacity(selectedChannel, toggle.on ? 1 : 0);
-        }
+      case "opacity":
+        getToggle(opacityToggles, selectedChannel).change(direction, toEnd);
         break;
-      }
       case "blendMode":
         if (!toEnd) {
           channels.stepBlendMode(selectedChannel, direction === "up" ? -1 : 1);
@@ -131,6 +165,16 @@ export function startKeyboardController(
         } else {
           channels.moveLayerToBottom(selectedChannel);
         }
+        break;
+      case "easing":
+        if (!toEnd) {
+          channels.stepEasingCurve(selectedChannel, direction === "up" ? -1 : 1);
+        } else {
+          channels.stepSegmentBeats(selectedChannel, direction === "up" ? -1 : 1);
+        }
+        break;
+      case "easingStrength":
+        getToggle(strengthToggles, selectedChannel).change(direction, toEnd);
         break;
       default:
         break;
@@ -174,24 +218,28 @@ export function startKeyboardController(
         handleChannelKey(3, event);
         break;
       case "KeyQ":
-        if (!event.repeat) {
-          toggleOpacity(0, event.timeStamp);
-        }
+        handleToggleKey(opacityToggles, 0, event);
         break;
       case "KeyW":
-        if (!event.repeat) {
-          toggleOpacity(1, event.timeStamp);
-        }
+        handleToggleKey(opacityToggles, 1, event);
         break;
       case "KeyE":
-        if (!event.repeat) {
-          toggleOpacity(2, event.timeStamp);
-        }
+        handleToggleKey(opacityToggles, 2, event);
         break;
       case "KeyR":
-        if (!event.repeat) {
-          toggleOpacity(3, event.timeStamp);
-        }
+        handleToggleKey(opacityToggles, 3, event);
+        break;
+      case "KeyA":
+        handleToggleKey(strengthToggles, 0, event);
+        break;
+      case "KeyS":
+        handleToggleKey(strengthToggles, 1, event);
+        break;
+      case "KeyD":
+        handleToggleKey(strengthToggles, 2, event);
+        break;
+      case "KeyF":
+        handleToggleKey(strengthToggles, 3, event);
         break;
       case "ArrowLeft":
         selectParameterBy(-1);
@@ -234,18 +282,11 @@ export function startKeyboardController(
 
   return {
     update: (time) => {
-      for (const toggle of toggles) {
-        if (toggle.fade === undefined) {
-          continue;
-        }
-        const elapsedMs = time - toggle.fade.startTime;
-        channels.setOpacity(
-          toggle.index,
-          fadeValue(toggle.fade.from, toggle.on ? 1 : 0, elapsedMs, FADE_DURATION_MS),
-        );
-        if (elapsedMs >= FADE_DURATION_MS) {
-          toggle.fade = undefined;
-        }
+      for (const toggle of opacityToggles) {
+        toggle.update(time);
+      }
+      for (const toggle of strengthToggles) {
+        toggle.update(time);
       }
     },
   };

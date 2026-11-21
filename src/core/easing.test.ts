@@ -1,6 +1,37 @@
 import { describe, expect, it } from "vitest";
 
-import { ease, easeTime, type Easing, type SegmentBeats } from "./easing.ts";
+import {
+  ease,
+  easeTime,
+  stepEasingCurve,
+  stepSegmentBeats,
+  type Easing,
+  type SegmentBeats,
+} from "./easing.ts";
+
+describe("stepEasingCurve", () => {
+  it("returns the next or previous curve", () => {
+    expect(stepEasingCurve("out", 1)).toBe("inOut");
+    expect(stepEasingCurve("out", -1)).toBe("in");
+  });
+
+  it("wraps around at the ends", () => {
+    expect(stepEasingCurve("inOut", 1)).toBe("in");
+    expect(stepEasingCurve("in", -1)).toBe("inOut");
+  });
+});
+
+describe("stepSegmentBeats", () => {
+  it("returns the next or previous length", () => {
+    expect(stepSegmentBeats(2, 1)).toBe(4);
+    expect(stepSegmentBeats(2, -1)).toBe(1);
+  });
+
+  it("stops at the shortest and the longest", () => {
+    expect(stepSegmentBeats(8, 1)).toBe(8);
+    expect(stepSegmentBeats(1, -1)).toBe(1);
+  });
+});
 
 describe("ease", () => {
   it("starts at 0 and ends at 1", () => {

@@ -1,6 +1,6 @@
 import type { VideoProgram } from "../video-program.ts";
 import type { Clock } from "./clock.ts";
-import { createEasing, type Easing } from "./easing.ts";
+import { createEasing, stepEasingCurve, stepSegmentBeats, type Easing } from "./easing.ts";
 
 export const CHANNEL_COUNT = 4;
 
@@ -82,6 +82,16 @@ export type ChannelControls = {
   readonly moveLayerBy: (index: number, step: number) => void;
   readonly moveLayerToTop: (index: number) => void;
   readonly moveLayerToBottom: (index: number) => void;
+  /** Switches the easing curve to the one `step` positions after, wrapping around. */
+  readonly stepEasingCurve: (index: number, step: number) => void;
+  readonly getEasingStrength: (index: number) => number;
+  /** Sets the easing strength, clamped to [0, 1]. */
+  readonly setEasingStrength: (index: number, strength: number) => void;
+  /**
+   * Switches the length of the easing segments to the one `step` positions after, stopping at the
+   * shortest or the longest.
+   */
+  readonly stepSegmentBeats: (index: number, step: number) => void;
 };
 
 export function createChannelControls(
@@ -119,6 +129,18 @@ export function createChannelControls(
     moveLayerToBottom: (index) => {
       // oxlint-disable-next-line no-param-reassign
       layers.order = moveLayer(layers.order, index, 0);
+    },
+    stepEasingCurve: (index, step) => {
+      const { easing } = getChannel(index);
+      easing.curve = stepEasingCurve(easing.curve, step);
+    },
+    getEasingStrength: (index) => getChannel(index).easing.strength,
+    setEasingStrength: (index, strength) => {
+      getChannel(index).easing.strength = Math.min(Math.max(strength, 0), 1);
+    },
+    stepSegmentBeats: (index, step) => {
+      const { easing } = getChannel(index);
+      easing.segmentBeats = stepSegmentBeats(easing.segmentBeats, step);
     },
   };
 }
