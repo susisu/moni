@@ -1,5 +1,6 @@
-import type { ChannelControls } from "../core/channel.ts";
+import { CHANNEL_COUNT, type ChannelControls } from "../core/channel.ts";
 import type { ClockControls } from "../core/clock.ts";
+import { fadeValue } from "./fade.ts";
 import { estimateBpm, tap, type Taps } from "./tap-tempo.ts";
 
 /** How much a nudge speeds up or slows down the clock. */
@@ -11,6 +12,23 @@ const OPACITY_STEP = 0.05;
 /** The parameters of a channel that the left and right keys select from. */
 const PARAMETERS = ["opacity", "blendMode", "layer"] as const;
 
+/** How long it takes to fade the opacity to 1 or 0 by a toggle, from whatever opacity. */
+const FADE_DURATION_MS = 1000;
+
+/** The state of the opacity toggle of a channel. */
+type OpacityToggle = {
+  readonly index: number;
+  /** Whether the toggle is on, in which case the opacity fades to 1 rather than 0. */
+  on: boolean;
+  /** The opacity and the time at which the current fade started, or undefined when not fading. */
+  fade: { readonly from: number; readonly startTime: DOMHighResTimeStamp } | undefined;
+};
+
+export type KeyboardController = {
+  /** Advances the fades of the opacities to `time`. Call this on every frame. */
+  readonly update: (time: DOMHighResTimeStamp) => void;
+};
+
 /**
  * Listens to the keyboard and operates the clock and the channels.
  *
@@ -20,13 +38,17 @@ const PARAMETERS = ["opacity", "blendMode", "layer"] as const;
  * - Tab: skip
  * - 1-4: select a channel
  * - Option + 1-4: restart a channel
+ * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately
  * - Left / Right: select a parameter of the selected channel
  * - Up / Down: change the selected parameter
- *   - Opacity: raise / lower by a step. With Option, set to 1 / 0
+ *   - Opacity: raise / lower by a step. With Option, set to 1 / 0. Either stops the fade
  *   - Blend mode: switch to the previous / next mode
  *   - Layer: move up / down by one. With Option, move to the top / bottom
  */
-export function startKeyboardController(clock: ClockControls, channels: ChannelControls): void {
+export function startKeyboardController(
+  clock: ClockControls,
+  channels: ChannelControls,
+): KeyboardController {
   let nudgingSlower = false;
   let nudgingFaster = false;
   const updateRate = (): void => {
@@ -52,6 +74,24 @@ export function startKeyboardController(clock: ClockControls, channels: ChannelC
     }
   };
 
+  const toggles: readonly OpacityToggle[] = Array.from({ length: CHANNEL_COUNT }, (_, index) => ({
+    index,
+    on: channels.getOpacity(index) > 0,
+    fade: undefined,
+  }));
+  const getToggle = (index: number): OpacityToggle => {
+    const toggle = toggles[index];
+    if (toggle === undefined) {
+      throw new RangeError(`No opacity toggle for channel ${index}`);
+    }
+    return toggle;
+  };
+  const toggleOpacity = (index: number, time: DOMHighResTimeStamp): void => {
+    const toggle = getToggle(index);
+    toggle.on = !toggle.on;
+    toggle.fade = { from: channels.getOpacity(index), startTime: time };
+  };
+
   let selectedParameter = 0;
   const selectParameterBy = (step: number): void => {
     selectedParameter = Math.min(Math.max(selectedParameter + step, 0), PARAMETERS.length - 1);
@@ -63,7 +103,9 @@ export function startKeyboardController(clock: ClockControls, channels: ChannelC
       return;
     }
     switch (parameter) {
-      case "opacity":
+      case "opacity": {
+        const toggle = getToggle(selectedChannel);
+        toggle.fade = undefined;
         if (!toEnd) {
           channels.setOpacity(
             selectedChannel,
@@ -71,9 +113,11 @@ export function startKeyboardController(clock: ClockControls, channels: ChannelC
               + (direction === "up" ? OPACITY_STEP : -OPACITY_STEP),
           );
         } else {
-          channels.setOpacity(selectedChannel, direction === "up" ? 1 : 0);
+          toggle.on = direction === "up";
+          channels.setOpacity(selectedChannel, toggle.on ? 1 : 0);
         }
         break;
+      }
       case "blendMode":
         if (!toEnd) {
           channels.stepBlendMode(selectedChannel, direction === "up" ? -1 : 1);
@@ -129,6 +173,26 @@ export function startKeyboardController(clock: ClockControls, channels: ChannelC
       case "Digit4":
         handleChannelKey(3, event);
         break;
+      case "KeyQ":
+        if (!event.repeat) {
+          toggleOpacity(0, event.timeStamp);
+        }
+        break;
+      case "KeyW":
+        if (!event.repeat) {
+          toggleOpacity(1, event.timeStamp);
+        }
+        break;
+      case "KeyE":
+        if (!event.repeat) {
+          toggleOpacity(2, event.timeStamp);
+        }
+        break;
+      case "KeyR":
+        if (!event.repeat) {
+          toggleOpacity(3, event.timeStamp);
+        }
+        break;
       case "ArrowLeft":
         selectParameterBy(-1);
         break;
@@ -167,4 +231,22 @@ export function startKeyboardController(clock: ClockControls, channels: ChannelC
     nudgingFaster = false;
     updateRate();
   });
+
+  return {
+    update: (time) => {
+      for (const toggle of toggles) {
+        if (toggle.fade === undefined) {
+          continue;
+        }
+        const elapsedMs = time - toggle.fade.startTime;
+        channels.setOpacity(
+          toggle.index,
+          fadeValue(toggle.fade.from, toggle.on ? 1 : 0, elapsedMs, FADE_DURATION_MS),
+        );
+        if (elapsedMs >= FADE_DURATION_MS) {
+          toggle.fade = undefined;
+        }
+      }
+    },
+  };
 }

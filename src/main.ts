@@ -34,7 +34,10 @@ const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
   createChannel(videoPrograms.triangleRing, i === 0 ? 1 : 0),
 );
 const layers = createLayers(CHANNEL_COUNT);
-startKeyboardController(createClockControls(clock), createChannelControls(channels, layers, clock));
+const keyboard = startKeyboardController(
+  createClockControls(clock),
+  createChannelControls(channels, layers, clock),
+);
 const instances = await Promise.all(
   channels.map(async (channel, i) => {
     const target = compositor.channelTextures[i];
@@ -50,6 +53,8 @@ const commandBuffers: GPUCommandBuffer[] = [];
 
 let lastTime: DOMHighResTimeStamp | undefined = undefined;
 startTicker((time) => {
+  keyboard.update(time);
+
   const elapsedMs = lastTime === undefined ? 0 : time - lastTime;
   lastTime = time;
   clock.beats = advanceBeats(clock.beats, clock.bpm, clock.rate, elapsedMs);
