@@ -1,6 +1,6 @@
 import { createCompositor } from "./compositor.ts";
 import { startKeyboardController } from "./controllers/keyboard.ts";
-import { CHANNEL_COUNT, createChannel, loopTime } from "./core/channel.ts";
+import { CHANNEL_COUNT, createChannel, createChannelControls, loopTime } from "./core/channel.ts";
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
 import { requestDevice } from "./gpu.ts";
 import { startTicker } from "./ticker.ts";
@@ -24,10 +24,10 @@ device.lost.then((info) => {
 const compositor = createCompositor(device, canvas);
 
 const clock = createClock();
-startKeyboardController(createClockControls(clock));
 const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
   createChannel(videoPrograms.triangleRing, i === 0 ? 1 : 0),
 );
+startKeyboardController(createClockControls(clock), createChannelControls(channels, clock));
 const order = channels.map((_, i) => i);
 const instances = await Promise.all(
   channels.map(async (channel, i) => {

@@ -1,3 +1,4 @@
+import type { ChannelControls } from "../core/channel.ts";
 import type { ClockControls } from "../core/clock.ts";
 import { estimateBpm, tap, type Taps } from "./tap-tempo.ts";
 
@@ -5,14 +6,15 @@ import { estimateBpm, tap, type Taps } from "./tap-tempo.ts";
 const NUDGE_RATIO = 0.05;
 
 /**
- * Listens to the keyboard and operates the clock.
+ * Listens to the keyboard and operates the clock and the channels.
  *
  * - Space: tap tempo
  * - Left Shift (hold): nudge slower
  * - Right Shift (hold): nudge faster
  * - Tab: skip
+ * - Option + 1-4: restart a channel
  */
-export function startKeyboardController(clock: ClockControls): void {
+export function startKeyboardController(clock: ClockControls, channels: ChannelControls): void {
   let nudgingSlower = false;
   let nudgingFaster = false;
   const updateRate = (): void => {
@@ -26,6 +28,12 @@ export function startKeyboardController(clock: ClockControls): void {
     const bpm = estimateBpm(taps);
     if (bpm !== undefined) {
       clock.setBpm(bpm);
+    }
+  };
+
+  const handleChannelKey = (index: number, event: KeyboardEvent): void => {
+    if (event.altKey && !event.repeat) {
+      channels.restart(index);
     }
   };
 
@@ -52,6 +60,18 @@ export function startKeyboardController(clock: ClockControls): void {
         if (!event.repeat) {
           clock.skip();
         }
+        break;
+      case "Digit1":
+        handleChannelKey(0, event);
+        break;
+      case "Digit2":
+        handleChannelKey(1, event);
+        break;
+      case "Digit3":
+        handleChannelKey(2, event);
+        break;
+      case "Digit4":
+        handleChannelKey(3, event);
         break;
       default:
         break;
