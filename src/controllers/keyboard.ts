@@ -17,6 +17,9 @@ const PARAMETERS = [
   "layer",
   "easing",
   "easingStrength",
+  "postEffect1",
+  "postEffect2",
+  "postEffect3",
 ] as const;
 
 /** How long it takes to fade a value to 1 or 0 by a toggle, from whatever value. */
@@ -94,6 +97,8 @@ export type KeyboardController = {
  *   - Easing: switch to the previous / next curve. With Option, switch to the shorter / longer
  *     segments
  *   - Easing strength: same as the opacity
+ *   - Post effect 1-3: switch the post effect in the slot to the previous / next one, through the
+ *     empty slot. With Option, empty the slot
  */
 export function startKeyboardController(
   clock: ClockControls,
@@ -158,6 +163,14 @@ export function startKeyboardController(
     selectedParameter = Math.min(Math.max(selectedParameter + step, 0), PARAMETERS.length - 1);
   };
 
+  const changePostEffect = (slot: number, direction: "up" | "down", empty: boolean): void => {
+    if (!empty) {
+      channels.stepPostEffect(selectedChannel, slot, direction === "up" ? -1 : 1);
+    } else {
+      channels.emptyPostEffectSlot(selectedChannel, slot);
+    }
+  };
+
   const changeParameter = (direction: "up" | "down", toEnd: boolean): void => {
     const parameter = PARAMETERS[selectedParameter];
     if (parameter === undefined) {
@@ -195,6 +208,15 @@ export function startKeyboardController(
         break;
       case "easingStrength":
         getToggle(strengthToggles, selectedChannel).change(direction, toEnd);
+        break;
+      case "postEffect1":
+        changePostEffect(0, direction, toEnd);
+        break;
+      case "postEffect2":
+        changePostEffect(1, direction, toEnd);
+        break;
+      case "postEffect3":
+        changePostEffect(2, direction, toEnd);
         break;
       default:
         break;

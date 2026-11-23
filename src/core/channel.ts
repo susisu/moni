@@ -63,6 +63,35 @@ export function stepProgram(
   return stepped;
 }
 
+/**
+ * Returns the post effect `step` positions after `postEffect` in `postEffects`, wrapping around.
+ * `undefined` stands for an empty slot, and comes before the first post effect.
+ */
+export function stepPostEffect(
+  postEffects: readonly PostEffect[],
+  postEffect: PostEffect | undefined,
+  step: number,
+): PostEffect | undefined {
+  let current = 0;
+  if (postEffect !== undefined) {
+    const found = postEffects.indexOf(postEffect);
+    if (found < 0) {
+      throw new RangeError("No such post effect in the post effects");
+    }
+    current = found + 1;
+  }
+  const count = postEffects.length + 1;
+  const index = (((current + step) % count) + count) % count;
+  if (index === 0) {
+    return undefined;
+  }
+  const stepped = postEffects[index - 1];
+  if (stepped === undefined) {
+    throw new Error(`No post effect at index ${index - 1}`);
+  }
+  return stepped;
+}
+
 /** Returns the blend mode `step` positions after `mode` in `BLEND_MODES`, wrapping around. */
 export function stepBlendMode(mode: BlendMode, step: number): BlendMode {
   const count = BLEND_MODES.length;
@@ -125,6 +154,12 @@ export type ChannelControls = {
    * shortest or the longest.
    */
   readonly stepSegmentBeats: (index: number, step: number) => void;
+  /**
+   * Switches the post effect in the slot to the one `step` positions after in the post effects,
+   * wrapping around through the empty slot.
+   */
+  readonly stepPostEffect: (index: number, slot: number, step: number) => void;
+  readonly emptyPostEffectSlot: (index: number, slot: number) => void;
 };
 
 export function createChannelControls(
@@ -132,6 +167,7 @@ export function createChannelControls(
   layers: Layers,
   clock: Clock,
   programs: readonly VideoProgram[],
+  postEffects: readonly PostEffect[],
 ): ChannelControls {
   const getChannel = (index: number): Channel => {
     const channel = channels[index];
@@ -139,6 +175,11 @@ export function createChannelControls(
       throw new RangeError(`No channel at index ${index}`);
     }
     return channel;
+  };
+  const checkSlot = (slot: number): void => {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= POST_EFFECT_SLOT_COUNT) {
+      throw new RangeError(`No post effect slot at index ${slot}`);
+    }
   };
   return {
     restart: (index) => {
@@ -179,6 +220,15 @@ export function createChannelControls(
     stepSegmentBeats: (index, step) => {
       const { easing } = getChannel(index);
       easing.segmentBeats = stepSegmentBeats(easing.segmentBeats, step);
+    },
+    stepPostEffect: (index, slot, step) => {
+      checkSlot(slot);
+      const channel = getChannel(index);
+      channel.postEffects[slot] = stepPostEffect(postEffects, channel.postEffects[slot], step);
+    },
+    emptyPostEffectSlot: (index, slot) => {
+      checkSlot(slot);
+      getChannel(index).postEffects[slot] = undefined;
     },
   };
 }

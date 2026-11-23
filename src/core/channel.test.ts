@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import type { PostEffect } from "../post-effect.ts";
 import type { VideoProgram } from "../video-program.ts";
-import { loopTime, moveLayer, startOnRestart, stepBlendMode, stepProgram } from "./channel.ts";
+import {
+  loopTime,
+  moveLayer,
+  startOnRestart,
+  stepBlendMode,
+  stepPostEffect,
+  stepProgram,
+} from "./channel.ts";
 
 describe("loopTime", () => {
   it("returns the beats from the start within the first loop", () => {
@@ -52,6 +60,34 @@ describe("stepProgram", () => {
 
   it("throws when the program is not in the programs", () => {
     expect(() => stepProgram(programs, createProgram(), 1)).toThrow(RangeError);
+  });
+});
+
+describe("stepPostEffect", () => {
+  const createPostEffect = (): PostEffect => ({
+    create: async () => await Promise.reject(new Error("Not implemented")),
+  });
+  const first = createPostEffect();
+  const second = createPostEffect();
+  const postEffects = [first, second];
+
+  it("returns the next or previous post effect", () => {
+    expect(stepPostEffect(postEffects, first, 1)).toBe(second);
+    expect(stepPostEffect(postEffects, second, -1)).toBe(first);
+  });
+
+  it("puts undefined before the first post effect", () => {
+    expect(stepPostEffect(postEffects, undefined, 1)).toBe(first);
+    expect(stepPostEffect(postEffects, first, -1)).toBeUndefined();
+  });
+
+  it("wraps around at the ends", () => {
+    expect(stepPostEffect(postEffects, second, 1)).toBeUndefined();
+    expect(stepPostEffect(postEffects, undefined, -1)).toBe(second);
+  });
+
+  it("throws when the post effect is not in the post effects", () => {
+    expect(() => stepPostEffect(postEffects, createPostEffect(), 1)).toThrow(RangeError);
   });
 });
 

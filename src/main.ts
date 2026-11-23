@@ -9,6 +9,7 @@ import {
 } from "./core/channel.ts";
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
 import { requestDevice } from "./gpu.ts";
+import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
 import { videoPrograms } from "./video-programs/index.ts";
 import { tileWave } from "./video-programs/tile-wave.ts";
@@ -38,7 +39,7 @@ const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
 const layers = createLayers(CHANNEL_COUNT);
 const keyboard = startKeyboardController(
   createClockControls(clock),
-  createChannelControls(channels, layers, clock, videoPrograms),
+  createChannelControls(channels, layers, clock, videoPrograms, postEffects),
 );
 const renderers = channels.map((channel, i) => {
   const target = compositor.channelTextures[i];
