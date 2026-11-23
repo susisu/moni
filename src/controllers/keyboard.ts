@@ -1,5 +1,5 @@
 import { CHANNEL_COUNT, type ChannelControls } from "../core/channel.ts";
-import type { ClockControls } from "../core/clock.ts";
+import { MAX_BPM, MIN_BPM, type ClockControls } from "../core/clock.ts";
 import type { OutputControls } from "../core/output.ts";
 import type { UiChannelControls } from "../core/ui.ts";
 import { fadeValue } from "./fade.ts";
@@ -130,6 +130,7 @@ export type KeyboardController = {
  * - Right Shift (hold): nudge faster
  * - Tab: skip
  * - Period / Comma: raise / lower the BPM by 1. With Option, by 0.01
+ * - Slash: halve the BPM. With Option, double it. Does nothing if the result is out of range
  * - 1-4: select a channel
  * - Option + 1-4: restart a channel
  * - 0: select the output
@@ -178,6 +179,13 @@ export function startKeyboardController(
 
   const changeBpmBy = (delta: number): void => {
     clock.setBpm(clock.getBpm() + delta);
+  };
+
+  const scaleBpm = (ratio: number): void => {
+    const bpm = clock.getBpm() * ratio;
+    if (bpm >= MIN_BPM && bpm <= MAX_BPM) {
+      clock.setBpm(bpm);
+    }
   };
 
   const selection: Selection = {
@@ -394,6 +402,11 @@ export function startKeyboardController(
         break;
       case "Comma":
         changeBpmBy(event.altKey ? -FINE_BPM_STEP : -BPM_STEP);
+        break;
+      case "Slash":
+        if (!event.repeat) {
+          scaleBpm(event.altKey ? 2 : 0.5);
+        }
         break;
       case "Digit1":
         handleChannelKey(0, event);
