@@ -1,5 +1,6 @@
 import { CHANNEL_COUNT, type ChannelControls } from "../core/channel.ts";
 import type { ClockControls } from "../core/clock.ts";
+import type { OutputControls } from "../core/output.ts";
 import { fadeValue } from "./fade.ts";
 import { estimateBpm, tap, type Taps } from "./tap-tempo.ts";
 
@@ -21,6 +22,9 @@ const PARAMETERS = [
   "postEffect2",
   "postEffect3",
 ] as const;
+
+/** The parameters of the output that the left and right keys select from. */
+const OUTPUT_PARAMETERS = ["postEffect1", "postEffect2", "postEffect3"] as const;
 
 /** How long it takes to fade a value to 1 or 0 by a toggle, from whatever value. */
 const FADE_DURATION_MS = 1000;
@@ -77,7 +81,7 @@ export type KeyboardController = {
 };
 
 /**
- * Listens to the keyboard and operates the clock and the channels.
+ * Listens to the keyboard and operates the clock, the channels, and the output.
  *
  * - Space: tap tempo
  * - Left Shift (hold): nudge slower
@@ -85,10 +89,11 @@ export type KeyboardController = {
  * - Tab: skip
  * - 1-4: select a channel
  * - Option + 1-4: restart a channel
+ * - Option + 0: select the output
  * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately. With Option, set it
  *   instantly
  * - A / S / D / F: same as Q / W / E / R for the easing strength
- * - Left / Right: select a parameter of the selected channel
+ * - Left / Right: select a parameter of the selected channel or the output
  * - Up / Down: change the selected parameter
  *   - Program: switch to the previous / next program
  *   - Opacity: raise / lower by a step. With Option, set to 1 / 0. Either stops the fade
@@ -99,10 +104,12 @@ export type KeyboardController = {
  *   - Easing strength: same as the opacity
  *   - Post effect 1-3: switch the post effect in the slot to the previous / next one, through the
  *     empty slot. With Option, empty the slot
+ *   - Post effect 1-3 of the output: same as those of a channel
  */
 export function startKeyboardController(
   clock: ClockControls,
   channels: ChannelControls,
+  output: OutputControls,
 ): KeyboardController {
   let nudgingSlower = false;
   let nudgingFaster = false;
@@ -121,9 +128,11 @@ export function startKeyboardController(
   };
 
   let selectedChannel = 0;
+  let outputSelected = false;
   const handleChannelKey = (index: number, event: KeyboardEvent): void => {
     if (!event.altKey) {
       selectedChannel = index;
+      outputSelected = false;
     } else if (!event.repeat) {
       channels.restart(index);
     }
@@ -159,8 +168,16 @@ export function startKeyboardController(
   };
 
   let selectedParameter = 0;
+  let selectedOutputParameter = 0;
   const selectParameterBy = (step: number): void => {
-    selectedParameter = Math.min(Math.max(selectedParameter + step, 0), PARAMETERS.length - 1);
+    if (!outputSelected) {
+      selectedParameter = Math.min(Math.max(selectedParameter + step, 0), PARAMETERS.length - 1);
+    } else {
+      selectedOutputParameter = Math.min(
+        Math.max(selectedOutputParameter + step, 0),
+        OUTPUT_PARAMETERS.length - 1,
+      );
+    }
   };
 
   const changePostEffect = (slot: number, direction: "up" | "down", empty: boolean): void => {
@@ -171,7 +188,39 @@ export function startKeyboardController(
     }
   };
 
+  const changeOutputPostEffect = (slot: number, direction: "up" | "down", empty: boolean): void => {
+    if (!empty) {
+      output.stepPostEffect(slot, direction === "up" ? -1 : 1);
+    } else {
+      output.emptyPostEffectSlot(slot);
+    }
+  };
+
+  const changeOutputParameter = (direction: "up" | "down", toEnd: boolean): void => {
+    const parameter = OUTPUT_PARAMETERS[selectedOutputParameter];
+    if (parameter === undefined) {
+      return;
+    }
+    switch (parameter) {
+      case "postEffect1":
+        changeOutputPostEffect(0, direction, toEnd);
+        break;
+      case "postEffect2":
+        changeOutputPostEffect(1, direction, toEnd);
+        break;
+      case "postEffect3":
+        changeOutputPostEffect(2, direction, toEnd);
+        break;
+      default:
+        break;
+    }
+  };
+
   const changeParameter = (direction: "up" | "down", toEnd: boolean): void => {
+    if (outputSelected) {
+      changeOutputParameter(direction, toEnd);
+      return;
+    }
     const parameter = PARAMETERS[selectedParameter];
     if (parameter === undefined) {
       return;
@@ -258,6 +307,11 @@ export function startKeyboardController(
         break;
       case "Digit4":
         handleChannelKey(3, event);
+        break;
+      case "Digit0":
+        if (event.altKey) {
+          outputSelected = true;
+        }
         break;
       case "KeyQ":
         handleToggleKey(opacityToggles, 0, event);

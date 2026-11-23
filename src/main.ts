@@ -8,7 +8,7 @@ import {
   createLayers,
 } from "./core/channel.ts";
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
-import { createOutput } from "./core/output.ts";
+import { createOutput, createOutputControls } from "./core/output.ts";
 import { requestDevice } from "./gpu.ts";
 import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
@@ -42,6 +42,7 @@ const output = createOutput();
 const keyboard = startKeyboardController(
   createClockControls(clock),
   createChannelControls(channels, layers, clock, videoPrograms, postEffects),
+  createOutputControls(output, postEffects),
 );
 const renderers = channels.map((channel, i) => {
   const target = compositor.channelTextures[i];
