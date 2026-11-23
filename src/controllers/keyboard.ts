@@ -24,7 +24,8 @@ const FADE_DURATION_MS = 1000;
 
 /** A toggle that fades a value in [0, 1] to 1 or 0, alternately. */
 type Toggle = {
-  readonly switch: (time: DOMHighResTimeStamp) => void;
+  /** Starts a fade to the other end, or with `instant`, sets the value to it. */
+  readonly switch: (time: DOMHighResTimeStamp, instant: boolean) => void;
   /** Raises or lowers the value by a step, or with `toEnd`, sets it to 1 or 0. Stops the fade. */
   readonly change: (direction: "up" | "down", toEnd: boolean) => void;
   /** Advances the fade to `time`. */
@@ -36,9 +37,14 @@ function createToggle(get: () => number, set: (value: number) => void): Toggle {
   let fade: { readonly from: number; readonly startTime: DOMHighResTimeStamp } | undefined =
     undefined;
   return {
-    switch: (time) => {
+    switch: (time, instant) => {
       on = !on;
-      fade = { from: get(), startTime: time };
+      if (!instant) {
+        fade = { from: get(), startTime: time };
+      } else {
+        fade = undefined;
+        set(on ? 1 : 0);
+      }
     },
     change: (direction, toEnd) => {
       fade = undefined;
@@ -76,8 +82,9 @@ export type KeyboardController = {
  * - Tab: skip
  * - 1-4: select a channel
  * - Option + 1-4: restart a channel
- * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately
- * - A / S / D / F: fade the easing strength of channel 1-4 to 1 or 0, alternately
+ * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately. With Option, set it
+ *   instantly
+ * - A / S / D / F: same as Q / W / E / R for the easing strength
  * - Left / Right: select a parameter of the selected channel
  * - Up / Down: change the selected parameter
  *   - Program: switch to the previous / next program
@@ -142,7 +149,7 @@ export function startKeyboardController(
     event: KeyboardEvent,
   ): void => {
     if (!event.repeat) {
-      getToggle(toggles, index).switch(event.timeStamp);
+      getToggle(toggles, index).switch(event.timeStamp, event.altKey);
     }
   };
 
