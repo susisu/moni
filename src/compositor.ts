@@ -5,6 +5,7 @@ import {
   POST_EFFECT_SLOT_COUNT,
 } from "./core/channel.ts";
 import { type Output, outputTime } from "./core/output.ts";
+import type { UiChannel } from "./core/ui.ts";
 import { FULLSCREEN_VERTEX_WGSL } from "./gpu.ts";
 import { createPostEffectChain } from "./post-effect-chain.ts";
 
@@ -18,15 +19,21 @@ export type Compositor = {
    */
   readonly channelTextures: readonly GPUTexture[];
   /**
+   * The texture that the UI channel draws to, of the same size as the screen. Its alpha is
+   * premultiplied.
+   */
+  readonly uiTexture: GPUTexture;
+  /**
    * Encodes commands that composite the channels over black, apply the post effects of `output` at
-   * `beats` on the clock, and draw the result on the screen. `order` is the indices of the channels
-   * from the bottom layer to the top.
+   * `beats` on the clock, composite the UI channel on top, and draw the result on the screen.
+   * `order` is the indices of the channels from the bottom layer to the top.
    */
   readonly encode: (
     encoder: GPUCommandEncoder,
     channels: readonly Channel[],
     order: readonly number[],
     output: Output,
+    ui: UiChannel,
     beats: number,
   ) => void;
 };
@@ -41,19 +48,8 @@ const BLEND_MODE_IDS: { readonly [M in BlendMode]: number } = {
 
 const CHANNEL_INDICES = Array.from({ length: CHANNEL_COUNT }, (_, i) => i);
 
-const COMPOSITE_WGSL = /* wgsl */ `
-${FULLSCREEN_VERTEX_WGSL}
-
-struct Layer {
-  @align(16) channel: u32,
-  opacity: f32,
-  blend_mode: u32,
-}
-
-${CHANNEL_INDICES.map((i) => `@group(0) @binding(${i}) var channel${i}: texture_2d<f32>;`).join("\n")}
-@group(0) @binding(${CHANNEL_COUNT}) var<uniform> layers: array<Layer, ${CHANNEL_COUNT}>;
-
 // Blends an opaque backdrop color b with a straight (not premultiplied) source color s.
+const BLEND_WGSL = /* wgsl */ `
 fn blend(mode: u32, b: vec3f, s: vec3f) -> vec3f {
   switch mode {
     case ${BLEND_MODE_IDS.add}u: { return min(b + s, vec3f(1.0)); }
@@ -63,6 +59,20 @@ fn blend(mode: u32, b: vec3f, s: vec3f) -> vec3f {
     case ${BLEND_MODE_IDS.normal}u, default: { return s; }
   }
 }
+`;
+
+const COMPOSITE_WGSL = /* wgsl */ `
+${FULLSCREEN_VERTEX_WGSL}
+${BLEND_WGSL}
+
+struct Layer {
+  @align(16) channel: u32,
+  opacity: f32,
+  blend_mode: u32,
+}
+
+${CHANNEL_INDICES.map((i) => `@group(0) @binding(${i}) var channel${i}: texture_2d<f32>;`).join("\n")}
+@group(0) @binding(${CHANNEL_COUNT}) var<uniform> layers: array<Layer, ${CHANNEL_COUNT}>;
 
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let p = vec2u(position.xy);
@@ -84,16 +94,34 @@ ${CHANNEL_INDICES.map((i) => `    textureLoad(channel${i}, p, 0),`).join("\n")}
 
 const PRESENT_WGSL = /* wgsl */ `
 ${FULLSCREEN_VERTEX_WGSL}
+${BLEND_WGSL}
 
-@group(0) @binding(0) var source: texture_2d<f32>;
+struct Ui {
+  opacity: f32,
+  blend_mode: u32,
+}
+
+@group(0) @binding(0) var output_texture: texture_2d<f32>;
+@group(0) @binding(1) var ui_texture: texture_2d<f32>;
+@group(0) @binding(2) var<uniform> ui: Ui;
 
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
-  return textureLoad(source, vec2u(position.xy), 0);
+  let p = vec2u(position.xy);
+  var color = textureLoad(output_texture, p, 0).rgb;
+  let source = textureLoad(ui_texture, p, 0);
+  if (source.a > 0.0) {
+    let blended = blend(ui.blend_mode, color, source.rgb / source.a);
+    color = mix(color, blended, source.a * ui.opacity);
+  }
+  return vec4f(color, 1.0);
 }
 `;
 
 /** Size of `Layer` in the shader, in 32-bit words. */
 const LAYER_WORDS = 4;
+
+/** Size of `Ui` in the shader, in 32-bit words. */
+const UI_WORDS = 2;
 
 export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): Compositor {
   const context = screen.getContext("webgpu");
@@ -113,6 +141,15 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
         | GPUTextureUsage.COPY_DST,
     }),
   );
+
+  const uiTexture = device.createTexture({
+    size: [screen.width, screen.height],
+    format: CHANNEL_FORMAT,
+    usage:
+      GPUTextureUsage.RENDER_ATTACHMENT
+      | GPUTextureUsage.TEXTURE_BINDING
+      | GPUTextureUsage.COPY_DST,
+  });
 
   const outputTexture = device.createTexture({
     size: [screen.width, screen.height],
@@ -156,7 +193,15 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
     ],
   };
 
-  // Draws the output texture on the canvas, whose format may differ from that of the output.
+  const uiU32 = new Uint32Array(UI_WORDS);
+  const uiF32 = new Float32Array(uiU32.buffer);
+  const uiBuffer = device.createBuffer({
+    size: uiU32.byteLength,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+
+  // Draws the output texture with the UI on the canvas, whose format may differ from that of the
+  // output.
   const presentModule = device.createShaderModule({ code: PRESENT_WGSL });
   const presentPipeline = device.createRenderPipeline({
     layout: "auto",
@@ -165,7 +210,11 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
   });
   const presentBindGroup = device.createBindGroup({
     layout: presentPipeline.getBindGroupLayout(0),
-    entries: [{ binding: 0, resource: outputTexture.createView() }],
+    entries: [
+      { binding: 0, resource: outputTexture.createView() },
+      { binding: 1, resource: uiTexture.createView() },
+      { binding: 2, resource: { buffer: uiBuffer } },
+    ],
   });
   // Reused on every frame, replacing the view of the current canvas texture.
   let presentAttachment: GPURenderPassColorAttachment | undefined = undefined;
@@ -174,7 +223,8 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
 
   return {
     channelTextures,
-    encode: (encoder, channels, order, output, beats) => {
+    uiTexture,
+    encode: (encoder, channels, order, output, ui, beats) => {
       let offset = 0;
       for (const index of order) {
         const channel = channels[index];
@@ -195,6 +245,10 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
       compositePass.end();
 
       postEffects.encode(encoder, outputTime(beats), output.postEffects);
+
+      uiF32[0] = ui.opacity;
+      uiU32[1] = BLEND_MODE_IDS[ui.blendMode];
+      device.queue.writeBuffer(uiBuffer, 0, uiU32);
 
       const view = context.getCurrentTexture().createView();
       if (presentAttachment === undefined) {

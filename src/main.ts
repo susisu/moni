@@ -1,6 +1,7 @@
 import { createChannelRenderer } from "./channel-renderer.ts";
 import { createCompositor } from "./compositor.ts";
 import { startKeyboardController } from "./controllers/keyboard.ts";
+import { createUiContent } from "./controllers/ui-content.ts";
 import {
   CHANNEL_COUNT,
   createChannel,
@@ -9,9 +10,11 @@ import {
 } from "./core/channel.ts";
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
 import { createOutput, createOutputControls } from "./core/output.ts";
+import { createUiChannel, createUiChannelControls } from "./core/ui.ts";
 import { requestDevice } from "./gpu.ts";
 import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
+import { createUiRenderer } from "./ui-renderer.ts";
 import { videoPrograms } from "./video-programs/index.ts";
 import { tileWave } from "./video-programs/tile-wave.ts";
 import { triangleRing } from "./video-programs/triangle-ring.ts";
@@ -39,10 +42,12 @@ const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
 );
 const layers = createLayers(CHANNEL_COUNT);
 const output = createOutput();
+const ui = createUiChannel();
 const keyboard = startKeyboardController(
   createClockControls(clock),
   createChannelControls(channels, layers, clock, videoPrograms, postEffects),
   createOutputControls(output, postEffects),
+  createUiChannelControls(ui),
 );
 const renderers = channels.map((channel, i) => {
   const target = compositor.channelTextures[i];
@@ -51,6 +56,8 @@ const renderers = channels.map((channel, i) => {
   }
   return createChannelRenderer({ device, screen: canvas, target }, channel);
 });
+const uiRenderer = createUiRenderer(device, canvas, compositor.uiTexture);
+const uiContent = createUiContent(uiRenderer.container, clock);
 
 // Reused on every frame to avoid allocations.
 const commandBuffers: GPUCommandBuffer[] = [];
@@ -62,6 +69,7 @@ startTicker((time) => {
   const elapsedMs = lastTime === undefined ? 0 : time - lastTime;
   lastTime = time;
   clock.beats = advanceBeats(clock.beats, clock.bpm, clock.rate, elapsedMs);
+  uiContent.update();
 
   if (deviceLost) {
     return;
@@ -70,7 +78,8 @@ startTicker((time) => {
   for (const renderer of renderers) {
     renderer.encode(encoder, clock.beats);
   }
-  compositor.encode(encoder, channels, layers.order, output, clock.beats);
+  uiRenderer.encode();
+  compositor.encode(encoder, channels, layers.order, output, ui, clock.beats);
   commandBuffers[0] = encoder.finish();
   device.queue.submit(commandBuffers);
 });
