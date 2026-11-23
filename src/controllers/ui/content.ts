@@ -1,0 +1,47 @@
+import "./content.css";
+import type { Channel, Layers } from "../../core/channel.ts";
+import type { Clock } from "../../core/clock.ts";
+import type { Output } from "../../core/output.ts";
+import type { UiChannel } from "../../core/ui.ts";
+import type { Box } from "./box.ts";
+import { createBpmBox } from "./bpm-box.ts";
+import { createChannelBox } from "./channel-box.ts";
+import { createOutputBox } from "./output-box.ts";
+import { createUiBox } from "./ui-box.ts";
+import { h } from "./views.ts";
+
+/** The state that the UI shows. */
+export type UiContentState = {
+  readonly clock: Readonly<Clock>;
+  readonly channels: ReadonlyArray<Readonly<Channel>>;
+  readonly layers: Readonly<Layers>;
+  readonly output: Readonly<Output>;
+  readonly ui: Readonly<UiChannel>;
+};
+
+export type UiContent = {
+  /** Updates the contents to the current state. Call this on every frame. */
+  readonly update: () => void;
+};
+
+/**
+ * Writes the contents of the UI into `container`: a row of boxes at the bottom, for the tempo, the
+ * channels, the output, and the UI channel, from left to right.
+ */
+export function createUiContent(container: HTMLElement, state: UiContentState): UiContent {
+  const { clock, channels, layers, output, ui } = state;
+  const boxes: readonly Box[] = [
+    createBpmBox(clock),
+    ...channels.map((channel, index) => createChannelBox(index, channel, clock, layers)),
+    createOutputBox(output),
+    createUiBox(ui),
+  ];
+  container.append(h("div", "ui-content", ...boxes.map((box) => box.element)));
+  return {
+    update: () => {
+      for (const box of boxes) {
+        box.update();
+      }
+    },
+  };
+}

@@ -1,0 +1,110 @@
+.ui-content {
+  --preview-width: 320px;
+  --preview-height: 180px;
+  --row-height: 24px;
+  --row-gap: 6px;
+
+  box-sizing: border-box;
+  height: 100%;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 1fr repeat(4, var(--preview-width)) 1fr 1fr;
+  grid-template-rows: var(--preview-height);
+  align-content: end;
+  gap: 8px;
+  color: #fff;
+  font:
+    18px / var(--row-height) Menlo,
+    monospace;
+}
+
+.ui-box {
+  min-width: 0;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 50%);
+}
+
+.ui-body {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--row-gap);
+}
+
+.ui-channel-box .ui-body {
+  grid-template-columns: 3fr 2fr;
+}
+
+.ui-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+}
+
+.ui-row {
+  min-width: 0;
+  height: var(--row-height);
+  padding: 0 4px;
+  background: rgb(0 0 0 / 50%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-row:not(.ui-header) {
+  display: grid;
+  grid-template-columns: 6ch 1fr;
+  align-items: center;
+}
+
+/* The post effects of a channel, whose labels are shorter. */
+.ui-channel-box .ui-column + .ui-column .ui-row {
+  grid-template-columns: 4ch 1fr;
+}
+
+.ui-header {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+}
+
+.ui-program {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-bar {
+  box-sizing: border-box;
+  display: block;
+  height: 10px;
+  border: 1px solid rgb(255 255 255 / 50%);
+}
+
+.ui-bar-fill {
+  display: block;
+  height: 100%;
+  background: #fff;
+}
+
+.ui-beat-pie {
+  --filled: 0;
+  --count: 1;
+
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(#000 0 2deg, transparent 2deg calc(1turn / var(--count))),
+    conic-gradient(#fff 0 calc(1turn * var(--filled) / var(--count)), #555 0);
+}

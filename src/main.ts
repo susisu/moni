@@ -1,7 +1,7 @@
 import { createChannelRenderer } from "./channel-renderer.ts";
 import { createCompositor } from "./compositor.ts";
 import { startKeyboardController } from "./controllers/keyboard.ts";
-import { createUiContent } from "./controllers/ui-content.ts";
+import { createUiContent } from "./controllers/ui/content.ts";
 import {
   CHANNEL_COUNT,
   createChannel,
@@ -57,7 +57,7 @@ const renderers = channels.map((channel, i) => {
   return createChannelRenderer({ device, screen: canvas, target }, channel);
 });
 const uiRenderer = createUiRenderer(device, canvas, compositor.uiTexture);
-const uiContent = createUiContent(uiRenderer.container, clock);
+const uiContent = createUiContent(uiRenderer.container, { clock, channels, layers, output, ui });
 
 // Reused on every frame to avoid allocations.
 const commandBuffers: GPUCommandBuffer[] = [];

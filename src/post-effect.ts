@@ -1,4 +1,6 @@
 export type PostEffect = {
+  /** The name shown in the UI. */
+  readonly name: string;
   readonly create: (env: PostEffectEnv) => Promise<PostEffectInstance>;
 };
 

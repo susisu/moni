@@ -1,4 +1,6 @@
 export type VideoProgram = {
+  /** The name shown in the UI. */
+  readonly name: string;
   /** Length of the loop in beats. A multiple of 8. */
   readonly loopBeats: number;
   readonly create: (env: VideoProgramEnv) => Promise<VideoProgramInstance>;

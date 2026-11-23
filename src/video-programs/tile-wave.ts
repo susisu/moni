@@ -63,6 +63,7 @@ fn easeInOut(u: f32) -> f32 {
  * the other color. The wave changes its direction every 4 beats.
  */
 export const tileWave: VideoProgram = {
+  name: "tileWave",
   loopBeats: 16,
   create: async ({ device, target }) => {
     const module = device.createShaderModule({ code: TILE_WAVE_WGSL });
