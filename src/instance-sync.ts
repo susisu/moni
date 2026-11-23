@@ -7,8 +7,9 @@ export type InstanceSync<F, I> = {
   /**
    * Syncs the instance with `factory`, and returns the instance to use in the current frame. The
    * instance is that of `factory` once it is created, and that of the previous factory until then.
+   * If `factory` is `undefined`, the instance is destroyed immediately.
    */
-  readonly sync: (factory: F) => Instantiated<F, I> | undefined;
+  readonly sync: (factory: F | undefined) => Instantiated<F, I> | undefined;
 };
 
 export function createInstanceSync<F, I extends { readonly destroy: () => void }>(
@@ -40,7 +41,11 @@ export function createInstanceSync<F, I extends { readonly destroy: () => void }
 
   return {
     sync: (factory) => {
-      if (factory === current?.factory) {
+      if (factory === undefined) {
+        pending = undefined;
+        current?.instance.destroy();
+        current = undefined;
+      } else if (factory === current?.factory) {
         pending = undefined;
       } else if (factory !== pending) {
         startCreating(factory);

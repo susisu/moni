@@ -1,8 +1,11 @@
+import type { PostEffect } from "../post-effect.ts";
 import type { VideoProgram } from "../video-program.ts";
 import type { Clock } from "./clock.ts";
 import { createEasing, stepEasingCurve, stepSegmentBeats, type Easing } from "./easing.ts";
 
 export const CHANNEL_COUNT = 4;
+
+export const POST_EFFECT_SLOT_COUNT = 3;
 
 export const BLEND_MODES = ["normal", "add", "multiply", "screen", "difference"] as const;
 
@@ -16,10 +19,19 @@ export type Channel = {
   opacity: number;
   blendMode: BlendMode;
   easing: Easing;
+  /** The post effects applied in order, one for each slot. `undefined` for an empty slot. */
+  postEffects: Array<PostEffect | undefined>;
 };
 
 export function createChannel(program: VideoProgram, opacity: number): Channel {
-  return { start: 0, program, opacity, blendMode: "normal", easing: createEasing() };
+  return {
+    start: 0,
+    program,
+    opacity,
+    blendMode: "normal",
+    easing: createEasing(),
+    postEffects: Array.from({ length: POST_EFFECT_SLOT_COUNT }, () => undefined),
+  };
 }
 
 /** Returns the time in beats from the start of the current loop, which is in [0, loopBeats). */
