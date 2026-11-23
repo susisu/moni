@@ -7,16 +7,18 @@ export type ChannelRenderer = {
   readonly encode: (encoder: GPUCommandEncoder, beats: number) => void;
 };
 
-/** Creates a renderer that draws `channel` to `target` with an instance of its program. */
-export async function createChannelRenderer(
+/**
+ * Creates a renderer that draws `channel` to `target` with an instance of its program. It draws
+ * nothing until the first instance is created.
+ */
+export function createChannelRenderer(
   device: GPUDevice,
   channel: Channel,
   target: GPUTexture,
-): Promise<ChannelRenderer> {
-  let current: { readonly program: VideoProgram; readonly instance: VideoProgramInstance } = {
-    program: channel.program,
-    instance: await channel.program.create({ device, target }),
-  };
+): ChannelRenderer {
+  let current:
+    | { readonly program: VideoProgram; readonly instance: VideoProgramInstance }
+    | undefined = undefined;
   // The program to switch to, whose instance is being created.
   let requested: VideoProgram | undefined = undefined;
 
@@ -28,7 +30,7 @@ export async function createChannelRenderer(
           instance.destroy();
           return;
         }
-        current.instance.destroy();
+        current?.instance.destroy();
         current = { program, instance };
         requested = undefined;
       },
@@ -42,10 +44,13 @@ export async function createChannelRenderer(
 
   return {
     encode: (encoder, beats) => {
-      if (channel.program === current.program) {
+      if (channel.program === current?.program) {
         requested = undefined;
       } else if (channel.program !== requested) {
         request(channel.program);
+      }
+      if (current === undefined) {
+        return;
       }
       const { program, instance } = current;
       const time = loopTime(beats, channel.start, program.loopBeats);

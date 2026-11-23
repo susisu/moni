@@ -40,15 +40,13 @@ const keyboard = startKeyboardController(
   createClockControls(clock),
   createChannelControls(channels, layers, clock, videoPrograms),
 );
-const renderers = await Promise.all(
-  channels.map(async (channel, i) => {
-    const target = compositor.channelTextures[i];
-    if (target === undefined) {
-      throw new Error(`No texture for channel ${i}`);
-    }
-    return await createChannelRenderer(device, channel, target);
-  }),
-);
+const renderers = channels.map((channel, i) => {
+  const target = compositor.channelTextures[i];
+  if (target === undefined) {
+    throw new Error(`No texture for channel ${i}`);
+  }
+  return createChannelRenderer(device, channel, target);
+});
 
 // Reused on every frame to avoid allocations.
 const commandBuffers: GPUCommandBuffer[] = [];
