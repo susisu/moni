@@ -29,10 +29,10 @@ export function createChannelBox(
   const program = createText("ui-program", (value: VideoProgram) => value.name);
   const pie = createBeatPie();
   const loopBeats = createText("", (value: number) => String(value));
-  const opacity = createBar();
-  const blendMode = createText("", (mode: BlendMode) => mode);
   // Numbered from 1 at the bottom.
   const layer = createText("", (position: number) => String(position + 1));
+  const opacity = createBar();
+  const blendMode = createText("", (mode: BlendMode) => mode);
   const curve = createText("", (value: EasingCurve) => CURVE_LABELS[value]);
   const segmentBeats = createText("", (value: SegmentBeats) => String(value));
   const strength = createBar();
@@ -43,9 +43,9 @@ export function createChannelBox(
   // The program is in the header, so only its name is highlighted.
   const rows: { readonly [P in ChannelParameter]: HTMLElement } = {
     program: program.element,
+    layer: row("layer", layer.element),
     opacity: row("opa", opacity.element),
     blendMode: row("blend", blendMode.element),
-    layer: row("layer", layer.element),
     easing: row("ease", curve.element, "/", segmentBeats.element),
     easingStrength: row("str", strength.element),
     postEffect1: row("fx1", postEffect1.element),
@@ -56,7 +56,7 @@ export function createChannelBox(
     "ui-channel-box",
     [String(index + 1), program.element, pie.element, loopBeats.element],
     [
-      [rows.opacity, rows.blendMode, rows.layer, rows.easing, rows.easingStrength],
+      [rows.layer, rows.opacity, rows.blendMode, rows.easing, rows.easingStrength],
       [rows.postEffect1, rows.postEffect2, rows.postEffect3],
     ],
   );
@@ -72,9 +72,9 @@ export function createChannelBox(
         channel.program.loopBeats,
       );
       loopBeats.set(channel.program.loopBeats);
+      layer.set(layers.order.indexOf(index));
       opacity.set(channel.opacity);
       blendMode.set(channel.blendMode);
-      layer.set(layers.order.indexOf(index));
       curve.set(channel.easing.curve);
       segmentBeats.set(channel.easing.segmentBeats);
       strength.set(channel.easing.strength);

@@ -19,9 +19,9 @@ const TOGGLED_VALUE_STEP = 0.05;
 /** The parameters of a channel that the up and down keys select from. */
 const PARAMETERS = [
   "program",
+  "layer",
   "opacity",
   "blendMode",
-  "layer",
   "easing",
   "easingStrength",
   "postEffect1",
@@ -142,9 +142,9 @@ export type KeyboardController = {
  *   UI channel
  * - Left / Right: change the selected parameter
  *   - Program: switch to the previous / next program
+ *   - Layer: move down / up by one. With Option, move to the bottom / top
  *   - Opacity: lower / raise by a step. With Option, set to 0 / 1. Either stops the fade
  *   - Blend mode: switch to the previous / next mode
- *   - Layer: move down / up by one. With Option, move to the bottom / top
  *   - Easing: switch to the previous / next curve. With Option, switch to the shorter / longer
  *     segments
  *   - Easing strength: same as the opacity
@@ -305,14 +305,6 @@ export function startKeyboardController(
           channels.stepProgram(selection.channel, direction === "left" ? -1 : 1);
         }
         break;
-      case "opacity":
-        getToggle(opacityToggles, selection.channel).change(direction, withOption);
-        break;
-      case "blendMode":
-        if (!withOption) {
-          channels.stepBlendMode(selection.channel, direction === "left" ? -1 : 1);
-        }
-        break;
       case "layer":
         if (!withOption) {
           channels.moveLayerBy(selection.channel, direction === "left" ? -1 : 1);
@@ -320,6 +312,14 @@ export function startKeyboardController(
           channels.moveLayerToTop(selection.channel);
         } else {
           channels.moveLayerToBottom(selection.channel);
+        }
+        break;
+      case "opacity":
+        getToggle(opacityToggles, selection.channel).change(direction, withOption);
+        break;
+      case "blendMode":
+        if (!withOption) {
+          channels.stepBlendMode(selection.channel, direction === "left" ? -1 : 1);
         }
         break;
       case "easing":
