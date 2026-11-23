@@ -17,6 +17,9 @@
     "test": "vitest run",
     "test:dev": "vitest dev"
   },
+  "dependencies": {
+    "valibot": "^1.5.0"
+  },
   "devDependencies": {
     "@susisu/oxlint-config": "^0.0.2",
     "@types/node": "^26.6.6",

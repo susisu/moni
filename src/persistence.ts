@@ -1,9 +1,25 @@
-import type { BlendMode, Channel, Layers } from "./core/channel.ts";
-import type { Clock } from "./core/clock.ts";
-import type { EasingCurve, SegmentBeats } from "./core/easing.ts";
-import type { Output } from "./core/output.ts";
-import type { UiChannel } from "./core/ui.ts";
+import * as v from "valibot";
+
+import {
+  BLEND_MODES,
+  CHANNEL_COUNT,
+  createChannel,
+  createLayers,
+  POST_EFFECT_SLOT_COUNT,
+  type BlendMode,
+} from "./core/channel.ts";
+import { createClock, MAX_BPM, MIN_BPM } from "./core/clock.ts";
+import {
+  EASING_CURVES,
+  SEGMENT_BEATS,
+  type EasingCurve,
+  type SegmentBeats,
+} from "./core/easing.ts";
+import { createOutput } from "./core/output.ts";
+import type { CoreState } from "./core/state.ts";
+import { createUiChannel } from "./core/ui.ts";
 import type { PostEffect } from "./post-effect.ts";
+import type { VideoProgram } from "./video-program.ts";
 
 const STORAGE_KEY = "moni.state";
 
@@ -37,20 +53,101 @@ export type SavedState = {
   };
 };
 
-/** The state to be saved. */
-export type PersistentState = {
-  readonly clock: Readonly<Clock>;
-  readonly channels: readonly Channel[];
-  readonly layers: Readonly<Layers>;
-  readonly output: Readonly<Output>;
-  readonly ui: Readonly<UiChannel>;
-};
+/** Accepts the id of an item in `items`, and outputs the item. */
+function libraryItemSchema<T extends { readonly id: string }>(
+  items: readonly T[],
+): v.GenericSchema<string, T> {
+  return v.pipe(
+    v.string(),
+    v.rawTransform(({ dataset, addIssue, NEVER }) => {
+      const item = items.find((candidate) => candidate.id === dataset.value);
+      if (item === undefined) {
+        addIssue({ message: `Unknown id: ${dataset.value}` });
+        return NEVER;
+      }
+      return item;
+    }),
+  );
+}
+
+/** Accepts the ids of the post effects in the slots, with `null` for an empty slot. */
+function postEffectSlotsSchema(
+  postEffects: readonly PostEffect[],
+): v.GenericSchema<Array<string | null>, Array<PostEffect | undefined>> {
+  return v.pipe(
+    v.array(v.nullable(libraryItemSchema(postEffects))),
+    v.length(POST_EFFECT_SLOT_COUNT),
+    v.transform((slots) => slots.map((slot) => slot ?? undefined)),
+  );
+}
+
+const unitIntervalSchema = v.pipe(v.number(), v.minValue(0), v.maxValue(1));
+
+/** Returns whether `order` has each of the indices of the channels exactly once. */
+function isLayerOrder(order: readonly number[]): boolean {
+  return order.length === CHANNEL_COUNT && order.every((_, index) => order.includes(index));
+}
+
+/**
+ * Accepts a saved state, and outputs the state restored from it, in which the values that are not
+ * saved are the initial ones.
+ */
+function savedStateSchema(
+  programs: readonly VideoProgram[],
+  postEffects: readonly PostEffect[],
+): v.GenericSchema<SavedState, CoreState> {
+  return v.pipe(
+    v.object({
+      version: v.literal(1),
+      bpm: v.pipe(v.number(), v.minValue(MIN_BPM), v.maxValue(MAX_BPM)),
+      channels: v.pipe(
+        v.array(
+          v.object({
+            program: libraryItemSchema(programs),
+            opacity: unitIntervalSchema,
+            blendMode: v.picklist(BLEND_MODES),
+            easing: v.object({
+              curve: v.picklist(EASING_CURVES),
+              strength: unitIntervalSchema,
+              segmentBeats: v.picklist(SEGMENT_BEATS),
+            }),
+            postEffects: postEffectSlotsSchema(postEffects),
+          }),
+        ),
+        v.length(CHANNEL_COUNT),
+      ),
+      layers: v.pipe(
+        v.array(v.number()),
+        v.check((order) => isLayerOrder(order), "Not an order of the indices of the channels"),
+      ),
+      output: v.object({
+        postEffects: postEffectSlotsSchema(postEffects),
+      }),
+      ui: v.object({
+        opacity: unitIntervalSchema,
+        blendMode: v.picklist(BLEND_MODES),
+      }),
+    }),
+    v.transform((saved) => ({
+      clock: { ...createClock(), bpm: saved.bpm },
+      channels: saved.channels.map((channel) => ({
+        ...createChannel(channel.program, channel.opacity),
+        blendMode: channel.blendMode,
+        easing: channel.easing,
+        postEffects: channel.postEffects,
+      })),
+      layers: { ...createLayers(CHANNEL_COUNT), order: saved.layers },
+      output: { ...createOutput(), postEffects: saved.output.postEffects },
+      ui: { ...createUiChannel(), opacity: saved.ui.opacity, blendMode: saved.ui.blendMode },
+    })),
+  );
+}
 
 function postEffectIds(postEffects: ReadonlyArray<PostEffect | undefined>): Array<string | null> {
   return postEffects.map((postEffect) => postEffect?.id ?? null);
 }
 
-export function toSavedState(state: PersistentState): SavedState {
+export function toSavedState(state: CoreState): SavedState {
   const { clock, channels, layers, output, ui } = state;
   return {
     version: 1,
@@ -72,8 +169,42 @@ export function toSavedState(state: PersistentState): SavedState {
   };
 }
 
+/**
+ * Returns the state restored from `data`, in which the values that are not saved are the initial
+ * ones. Throws a `ValiError` if `data` is not a valid saved state.
+ */
+export function restoreState(
+  data: unknown,
+  programs: readonly VideoProgram[],
+  postEffects: readonly PostEffect[],
+): CoreState {
+  return v.parse(savedStateSchema(programs, postEffects), data);
+}
+
+/**
+ * Returns the state restored from the local storage, or `undefined` if nothing is saved or the
+ * saved state cannot be restored.
+ */
+export function loadState(
+  programs: readonly VideoProgram[],
+  postEffects: readonly PostEffect[],
+): CoreState | undefined {
+  try {
+    const json = localStorage.getItem(STORAGE_KEY);
+    if (json === null) {
+      return undefined;
+    }
+    const data: unknown = JSON.parse(json);
+    return restoreState(data, programs, postEffects);
+  } catch (error) {
+    // oxlint-disable-next-line no-console
+    console.error("Failed to restore the saved state", error);
+    return undefined;
+  }
+}
+
 /** Writes the state to the local storage every second, when it has changed since the last write. */
-export function startAutoSave(state: PersistentState): void {
+export function startAutoSave(state: CoreState): void {
   let lastJson: string | undefined = undefined;
   setInterval(() => {
     const json = JSON.stringify(toSavedState(state));

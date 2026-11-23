@@ -10,10 +10,11 @@ import {
 } from "./core/channel.ts";
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
 import { createOutput, createOutputControls } from "./core/output.ts";
+import type { CoreState } from "./core/state.ts";
 import { createUiChannel, createUiChannelControls } from "./core/ui.ts";
 import { createFpsMeter } from "./fps-meter.ts";
 import { requestDevice } from "./gpu.ts";
-import { startAutoSave } from "./persistence.ts";
+import { loadState, startAutoSave } from "./persistence.ts";
 import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
 import { createUiRenderer } from "./ui-renderer.ts";
@@ -38,14 +39,17 @@ device.lost.then((info) => {
 
 const compositor = createCompositor(device, canvas);
 
-const clock = createClock();
-const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
-  i === 0 ? createChannel(tileWave, 1) : createChannel(triangleRing, 0),
-);
-const layers = createLayers(CHANNEL_COUNT);
-const output = createOutput();
-const ui = createUiChannel();
-startAutoSave({ clock, channels, layers, output, ui });
+const state: CoreState = loadState(videoPrograms, postEffects) ?? {
+  clock: createClock(),
+  channels: Array.from({ length: CHANNEL_COUNT }, (_, i) =>
+    i === 0 ? createChannel(tileWave, 1) : createChannel(triangleRing, 0),
+  ),
+  layers: createLayers(CHANNEL_COUNT),
+  output: createOutput(),
+  ui: createUiChannel(),
+};
+const { clock, channels, layers, output, ui } = state;
+startAutoSave(state);
 const keyboard = startKeyboardController(
   createClockControls(clock),
   createChannelControls(channels, layers, clock, videoPrograms, postEffects),

@@ -14,8 +14,8 @@ export type Clock = {
 };
 
 const INITIAL_BPM = 120;
-const MIN_BPM = 1;
-const MAX_BPM = 240;
+export const MIN_BPM = 1;
+export const MAX_BPM = 240;
 
 export function createClock(): Clock {
   return { bpm: INITIAL_BPM, rate: 1, beats: 0 };
