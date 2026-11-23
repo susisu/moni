@@ -37,8 +37,8 @@ export type OutputParameter = (typeof OUTPUT_PARAMETERS)[number];
 export type UiParameter = (typeof UI_PARAMETERS)[number];
 
 type Selection = {
-  /** What the left, right, up, and down keys operate on. */
-  target: "channel" | "output" | "ui";
+  /** What the left, right, up, and down keys operate on. They do nothing with `"none"`. */
+  target: "channel" | "output" | "ui" | "none";
   /** The index of the selected channel, which is kept while the target is not a channel. */
   channel: number;
   /** The selected parameter of the channels, which is common to all the channels. */
@@ -127,6 +127,7 @@ export type KeyboardController = {
  * - Option + 1-4: restart a channel
  * - 0: select the output
  * - Option + 0: select the UI channel
+ * - Esc: deselect
  * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately. With Option, set it
  *   instantly
  * - A / S / D / F: same as Q / W / E / R for the easing strength
@@ -168,7 +169,7 @@ export function startKeyboardController(
   };
 
   const selection: Selection = {
-    target: "channel",
+    target: "none",
     channel: 0,
     parameter: PARAMETERS[0],
     outputParameter: OUTPUT_PARAMETERS[0],
@@ -223,6 +224,8 @@ export function startKeyboardController(
         break;
       case "ui":
         selection.uiParameter = stepWithin(UI_PARAMETERS, selection.uiParameter, step);
+        break;
+      case "none":
         break;
       default:
         throw new Error(`Unknown target: ${String(selection.target satisfies never)}`);
@@ -335,6 +338,8 @@ export function startKeyboardController(
       case "ui":
         changeUiParameter(direction, toEnd);
         break;
+      case "none":
+        break;
       default:
         throw new Error(`Unknown target: ${String(selection.target satisfies never)}`);
     }
@@ -378,6 +383,9 @@ export function startKeyboardController(
         break;
       case "Digit0":
         selection.target = event.altKey ? "ui" : "output";
+        break;
+      case "Escape":
+        selection.target = "none";
         break;
       case "KeyQ":
         handleToggleKey(opacityToggles, 0, event);
