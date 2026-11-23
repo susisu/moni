@@ -2,7 +2,5 @@ import type { VideoProgram } from "../video-program.ts";
 import { tileWave } from "./tile-wave.ts";
 import { triangleRing } from "./triangle-ring.ts";
 
-export const videoPrograms = {
-  triangleRing,
-  tileWave,
-} satisfies { [key: string]: VideoProgram };
+/** The video programs that a channel switches between, in order. */
+export const videoPrograms: readonly VideoProgram[] = [triangleRing, tileWave];

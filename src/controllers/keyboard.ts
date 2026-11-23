@@ -10,7 +10,14 @@ const NUDGE_RATIO = 0.05;
 const TOGGLED_VALUE_STEP = 0.05;
 
 /** The parameters of a channel that the left and right keys select from. */
-const PARAMETERS = ["opacity", "blendMode", "layer", "easing", "easingStrength"] as const;
+const PARAMETERS = [
+  "program",
+  "opacity",
+  "blendMode",
+  "layer",
+  "easing",
+  "easingStrength",
+] as const;
 
 /** How long it takes to fade a value to 1 or 0 by a toggle, from whatever value. */
 const FADE_DURATION_MS = 1000;
@@ -73,6 +80,7 @@ export type KeyboardController = {
  * - A / S / D / F: fade the easing strength of channel 1-4 to 1 or 0, alternately
  * - Left / Right: select a parameter of the selected channel
  * - Up / Down: change the selected parameter
+ *   - Program: switch to the previous / next program
  *   - Opacity: raise / lower by a step. With Option, set to 1 / 0. Either stops the fade
  *   - Blend mode: switch to the previous / next mode
  *   - Layer: move up / down by one. With Option, move to the top / bottom
@@ -149,6 +157,11 @@ export function startKeyboardController(
       return;
     }
     switch (parameter) {
+      case "program":
+        if (!toEnd) {
+          channels.stepProgram(selectedChannel, direction === "up" ? -1 : 1);
+        }
+        break;
       case "opacity":
         getToggle(opacityToggles, selectedChannel).change(direction, toEnd);
         break;

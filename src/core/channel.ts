@@ -32,6 +32,25 @@ export function startOnRestart(beats: number): number {
   return Math.floor(beats / 8) * 8;
 }
 
+/** Returns the program `step` positions after `program` in `programs`, wrapping around. */
+export function stepProgram(
+  programs: readonly VideoProgram[],
+  program: VideoProgram,
+  step: number,
+): VideoProgram {
+  const current = programs.indexOf(program);
+  if (current < 0) {
+    throw new RangeError("No such program in the programs");
+  }
+  const count = programs.length;
+  const index = (((current + step) % count) + count) % count;
+  const stepped = programs[index];
+  if (stepped === undefined) {
+    throw new Error(`No program at index ${index}`);
+  }
+  return stepped;
+}
+
 /** Returns the blend mode `step` positions after `mode` in `BLEND_MODES`, wrapping around. */
 export function stepBlendMode(mode: BlendMode, step: number): BlendMode {
   const count = BLEND_MODES.length;
@@ -73,6 +92,8 @@ export function moveLayer(
 /** Operations on the channels, through which controllers change them. */
 export type ChannelControls = {
   readonly restart: (index: number) => void;
+  /** Switches the program to the one `step` positions after in the programs, wrapping around. */
+  readonly stepProgram: (index: number, step: number) => void;
   readonly getOpacity: (index: number) => number;
   /** Sets the opacity, clamped to [0, 1]. */
   readonly setOpacity: (index: number, opacity: number) => void;
@@ -98,6 +119,7 @@ export function createChannelControls(
   channels: readonly Channel[],
   layers: Layers,
   clock: Clock,
+  programs: readonly VideoProgram[],
 ): ChannelControls {
   const getChannel = (index: number): Channel => {
     const channel = channels[index];
@@ -109,6 +131,10 @@ export function createChannelControls(
   return {
     restart: (index) => {
       getChannel(index).start = startOnRestart(clock.beats);
+    },
+    stepProgram: (index, step) => {
+      const channel = getChannel(index);
+      channel.program = stepProgram(programs, channel.program, step);
     },
     getOpacity: (index) => getChannel(index).opacity,
     setOpacity: (index, opacity) => {
