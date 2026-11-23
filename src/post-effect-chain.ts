@@ -1,0 +1,63 @@
+import { createInstanceSync } from "./instance-sync.ts";
+import type { PostEffect, PostEffectEnv } from "./post-effect.ts";
+
+export type PostEffectChain = {
+  /**
+   * Encodes commands that apply the post effects in the slots to the target in order, at `t`, the
+   * time in beats. `postEffects` has the post effect of each slot, or `undefined` for an empty slot.
+   */
+  readonly encode: (
+    encoder: GPUCommandEncoder,
+    t: number,
+    postEffects: ReadonlyArray<PostEffect | undefined>,
+  ) => void;
+};
+
+/**
+ * Creates a chain of `slotCount` slots of post effects, which applies them to `target` in place.
+ * `target` must be usable as both the source and the target of post effects, and as the
+ * destination of a copy.
+ */
+export function createPostEffectChain(
+  device: GPUDevice,
+  target: GPUTexture,
+  slotCount: number,
+): PostEffectChain {
+  const env: PostEffectEnv = { device };
+  const slots = Array.from({ length: slotCount }, (_, index) => ({
+    index,
+    instances: createInstanceSync(async (postEffect: PostEffect) => await postEffect.create(env)),
+  }));
+
+  // The post effects draw from `target` to `scratch` and back alternately.
+  const scratch = device.createTexture({
+    size: [target.width, target.height],
+    format: target.format,
+    usage:
+      GPUTextureUsage.RENDER_ATTACHMENT
+      | GPUTextureUsage.TEXTURE_BINDING
+      | GPUTextureUsage.COPY_SRC,
+  });
+  const copySource: GPUTexelCopyTextureInfo = { texture: scratch };
+  const copyDestination: GPUTexelCopyTextureInfo = { texture: target };
+  const copySize: GPUExtent3DStrict = [target.width, target.height];
+
+  return {
+    encode: (encoder, t, postEffects) => {
+      let source = target;
+      let destination = scratch;
+      for (const { index, instances } of slots) {
+        const postEffect = instances.sync(postEffects[index]);
+        if (postEffect !== undefined) {
+          postEffect.instance.encode(encoder, t, source, destination);
+          const drawn = destination;
+          destination = source;
+          source = drawn;
+        }
+      }
+      if (source !== target) {
+        encoder.copyTextureToTexture(copySource, copyDestination, copySize);
+      }
+    },
+  };
+}
