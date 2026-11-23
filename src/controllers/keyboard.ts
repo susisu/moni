@@ -55,9 +55,10 @@ type Selection = {
 /** What is selected with the keyboard. */
 export type KeyboardSelection = Readonly<Selection>;
 
-/** Returns the item `step` positions after `item` in `items`, stopping at the first or the last. */
-function stepWithin<T>(items: readonly T[], item: T, step: number): T {
-  const index = Math.min(Math.max(items.indexOf(item) + step, 0), items.length - 1);
+/** Returns the item `step` positions after `item` in `items`, wrapping around. */
+function stepAround<T>(items: readonly T[], item: T, step: number): T {
+  const count = items.length;
+  const index = (((items.indexOf(item) + step) % count) + count) % count;
   const stepped = items[index];
   if (stepped === undefined) {
     throw new Error(`No item at index ${index}`);
@@ -139,7 +140,7 @@ export type KeyboardController = {
  * - A / S / D / F: same as Q / W / E / R for the easing strength
  * - P: same as Q / W / E / R for the opacity of the UI channel
  * - Up / Down: select the previous / next parameter of the selected channel, the output, or the
- *   UI channel
+ *   UI channel, wrapping around
  * - Left / Right: change the selected parameter
  *   - Program: switch to the previous / next program
  *   - Layer: move down / up by one. With Option, move to the bottom / top
@@ -228,13 +229,13 @@ export function startKeyboardController(
   const selectParameterBy = (step: number): void => {
     switch (selection.target) {
       case "channel":
-        selection.parameter = stepWithin(PARAMETERS, selection.parameter, step);
+        selection.parameter = stepAround(PARAMETERS, selection.parameter, step);
         break;
       case "output":
-        selection.outputParameter = stepWithin(OUTPUT_PARAMETERS, selection.outputParameter, step);
+        selection.outputParameter = stepAround(OUTPUT_PARAMETERS, selection.outputParameter, step);
         break;
       case "ui":
-        selection.uiParameter = stepWithin(UI_PARAMETERS, selection.uiParameter, step);
+        selection.uiParameter = stepAround(UI_PARAMETERS, selection.uiParameter, step);
         break;
       case "none":
         break;
