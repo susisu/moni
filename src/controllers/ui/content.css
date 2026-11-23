@@ -105,12 +105,13 @@
   --filled: 0;
   --count: 1;
 
+  box-sizing: border-box;
   width: 18px;
   height: 18px;
+  border: 1px solid rgb(255 255 255 / 50%);
   border-radius: 50%;
-  background:
-    repeating-conic-gradient(#000 0 2deg, transparent 2deg calc(1turn / var(--count))),
-    conic-gradient(#fff 0 calc(1turn * var(--filled) / var(--count)), #555 0);
+  background: conic-gradient(#fff 0 calc(1turn * var(--filled) / var(--count)), transparent 0);
+  background-clip: padding-box;
 }
 
 .ui-selected {
