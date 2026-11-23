@@ -32,7 +32,7 @@ const compositor = createCompositor(device, canvas);
 
 const clock = createClock();
 const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
-  createChannel(videoPrograms.triangleRing, i === 0 ? 1 : 0),
+  i === 0 ? createChannel(videoPrograms.tileWave, 1) : createChannel(videoPrograms.triangleRing, 0),
 );
 const layers = createLayers(CHANNEL_COUNT);
 const keyboard = startKeyboardController(
