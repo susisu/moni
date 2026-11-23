@@ -3,6 +3,7 @@ import type { Channel, Layers } from "../../core/channel.ts";
 import type { Clock } from "../../core/clock.ts";
 import type { Output } from "../../core/output.ts";
 import type { UiChannel } from "../../core/ui.ts";
+import type { KeyboardSelection } from "../keyboard.ts";
 import type { Box } from "./box.ts";
 import { createBpmBox } from "./bpm-box.ts";
 import { createChannelBox } from "./channel-box.ts";
@@ -17,6 +18,7 @@ export type UiContentState = {
   readonly layers: Readonly<Layers>;
   readonly output: Readonly<Output>;
   readonly ui: Readonly<UiChannel>;
+  readonly selection: KeyboardSelection;
 };
 
 export type UiContent = {
@@ -29,12 +31,12 @@ export type UiContent = {
  * channels, the output, and the UI channel, from left to right.
  */
 export function createUiContent(container: HTMLElement, state: UiContentState): UiContent {
-  const { clock, channels, layers, output, ui } = state;
+  const { clock, channels, layers, output, ui, selection } = state;
   const boxes: readonly Box[] = [
     createBpmBox(clock),
-    ...channels.map((channel, index) => createChannelBox(index, channel, clock, layers)),
-    createOutputBox(output),
-    createUiBox(ui),
+    ...channels.map((channel, index) => createChannelBox(index, channel, clock, layers, selection)),
+    createOutputBox(output, selection),
+    createUiBox(ui, selection),
   ];
   container.append(h("div", "ui-content", ...boxes.map((box) => box.element)));
   return {

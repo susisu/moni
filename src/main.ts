@@ -57,7 +57,14 @@ const renderers = channels.map((channel, i) => {
   return createChannelRenderer({ device, screen: canvas, target }, channel);
 });
 const uiRenderer = createUiRenderer(device, canvas, compositor.uiTexture);
-const uiContent = createUiContent(uiRenderer.container, { clock, channels, layers, output, ui });
+const uiContent = createUiContent(uiRenderer.container, {
+  clock,
+  channels,
+  layers,
+  output,
+  ui,
+  selection: keyboard.selection,
+});
 
 // Reused on every frame to avoid allocations.
 const commandBuffers: GPUCommandBuffer[] = [];

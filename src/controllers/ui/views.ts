@@ -33,6 +33,44 @@ export function createText<T>(className: string, format: (value: T) => string): 
   };
 }
 
+/** Creates a view that adds `className` to `element` while the value is `true`. */
+export function createClassToggle(
+  element: HTMLElement,
+  className: string,
+): { readonly set: (value: boolean) => void } {
+  let shown = false;
+  return {
+    set: (value) => {
+      if (value !== shown) {
+        shown = value;
+        element.classList.toggle(className, value);
+      }
+    },
+  };
+}
+
+/**
+ * Creates a view that highlights the element of a key in `elements`, or nothing for `undefined`.
+ */
+export function createHighlight<K extends string>(elements: {
+  readonly [_ in K]: HTMLElement;
+}): { readonly set: (key: K | undefined) => void } {
+  let shown: K | undefined = undefined;
+  return {
+    set: (key) => {
+      if (key !== shown) {
+        if (shown !== undefined) {
+          elements[shown].classList.remove("ui-selected");
+        }
+        if (key !== undefined) {
+          elements[key].classList.add("ui-selected");
+        }
+        shown = key;
+      }
+    },
+  };
+}
+
 /** Creates a view that shows a value in [0, 1] as a bar filled by that ratio. */
 export function createBar(): View<number> {
   const fill = h("span", "ui-bar-fill");

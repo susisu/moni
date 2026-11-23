@@ -27,6 +27,10 @@
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 50%);
 }
 
+.ui-box-selected {
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
 .ui-body {
   display: grid;
   grid-auto-flow: column;
@@ -107,4 +111,17 @@
   background:
     repeating-conic-gradient(#000 0 2deg, transparent 2deg calc(1turn / var(--count))),
     conic-gradient(#fff 0 calc(1turn * var(--filled) / var(--count)), #555 0);
+}
+
+.ui-selected {
+  background: #fff;
+  color: #000;
+}
+
+.ui-selected .ui-bar {
+  border-color: #000;
+}
+
+.ui-selected .ui-bar-fill {
+  background: #000;
 }

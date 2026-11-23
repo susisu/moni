@@ -2,8 +2,15 @@ import { type BlendMode, type Channel, type Layers, loopTime } from "../../core/
 import type { Clock } from "../../core/clock.ts";
 import type { EasingCurve, SegmentBeats } from "../../core/easing.ts";
 import type { VideoProgram } from "../../video-program.ts";
+import type { ChannelParameter, KeyboardSelection } from "../keyboard.ts";
 import { boxElement, type Box, createPostEffectText, row } from "./box.ts";
-import { createBar, createBeatPie, createText } from "./views.ts";
+import {
+  createBar,
+  createBeatPie,
+  createClassToggle,
+  createHighlight,
+  createText,
+} from "./views.ts";
 
 const CURVE_LABELS: { readonly [C in EasingCurve]: string } = {
   inOut: "in-out",
@@ -17,6 +24,7 @@ export function createChannelBox(
   channel: Readonly<Channel>,
   clock: Readonly<Clock>,
   layers: Readonly<Layers>,
+  selection: KeyboardSelection,
 ): Box {
   const program = createText("ui-program", (value: VideoProgram) => value.name);
   const pie = createBeatPie();
@@ -28,23 +36,35 @@ export function createChannelBox(
   const curve = createText("", (value: EasingCurve) => CURVE_LABELS[value]);
   const segmentBeats = createText("", (value: SegmentBeats) => String(value));
   const strength = createBar();
-  const postEffects = channel.postEffects.map(() => createPostEffectText());
+  const postEffect1 = createPostEffectText();
+  const postEffect2 = createPostEffectText();
+  const postEffect3 = createPostEffectText();
+
+  // The program is in the header, so only its name is highlighted.
+  const rows: { readonly [P in ChannelParameter]: HTMLElement } = {
+    program: program.element,
+    opacity: row("opa", opacity.element),
+    blendMode: row("blend", blendMode.element),
+    layer: row("layer", layer.element),
+    easing: row("ease", curve.element, "/", segmentBeats.element),
+    easingStrength: row("str", strength.element),
+    postEffect1: row("fx1", postEffect1.element),
+    postEffect2: row("fx2", postEffect2.element),
+    postEffect3: row("fx3", postEffect3.element),
+  };
+  const element = boxElement(
+    "ui-channel-box",
+    [String(index + 1), program.element, pie.element, loopBeats.element],
+    [
+      [rows.opacity, rows.blendMode, rows.layer, rows.easing, rows.easingStrength],
+      [rows.postEffect1, rows.postEffect2, rows.postEffect3],
+    ],
+  );
+  const boxSelected = createClassToggle(element, "ui-box-selected");
+  const highlight = createHighlight(rows);
 
   return {
-    element: boxElement(
-      "ui-channel-box",
-      [String(index + 1), program.element, pie.element, loopBeats.element],
-      [
-        [
-          row("opa", opacity.element),
-          row("blend", blendMode.element),
-          row("layer", layer.element),
-          row("ease", curve.element, "/", segmentBeats.element),
-          row("str", strength.element),
-        ],
-        postEffects.map((postEffect, slot) => row(`fx${slot + 1}`, postEffect.element)),
-      ],
-    ),
+    element,
     update: () => {
       program.set(channel.program);
       pie.set(
@@ -58,9 +78,13 @@ export function createChannelBox(
       curve.set(channel.easing.curve);
       segmentBeats.set(channel.easing.segmentBeats);
       strength.set(channel.easing.strength);
-      for (let slot = 0; slot < postEffects.length; slot++) {
-        postEffects[slot]?.set(channel.postEffects[slot]);
-      }
+      postEffect1.set(channel.postEffects[0]);
+      postEffect2.set(channel.postEffects[1]);
+      postEffect3.set(channel.postEffects[2]);
+
+      const selected = selection.target === "channel" && selection.channel === index;
+      boxSelected.set(selected);
+      highlight.set(selected ? selection.parameter : undefined);
     },
   };
 }

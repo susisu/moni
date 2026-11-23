@@ -30,6 +30,36 @@ const OUTPUT_PARAMETERS = ["postEffect1", "postEffect2", "postEffect3"] as const
 /** The parameters of the UI channel that the left and right keys select from. */
 const UI_PARAMETERS = ["opacity", "blendMode"] as const;
 
+export type ChannelParameter = (typeof PARAMETERS)[number];
+
+export type OutputParameter = (typeof OUTPUT_PARAMETERS)[number];
+
+export type UiParameter = (typeof UI_PARAMETERS)[number];
+
+type Selection = {
+  /** What the left, right, up, and down keys operate on. */
+  target: "channel" | "output" | "ui";
+  /** The index of the selected channel, which is kept while the target is not a channel. */
+  channel: number;
+  /** The selected parameter of the channels, which is common to all the channels. */
+  parameter: ChannelParameter;
+  outputParameter: OutputParameter;
+  uiParameter: UiParameter;
+};
+
+/** What is selected with the keyboard. */
+export type KeyboardSelection = Readonly<Selection>;
+
+/** Returns the item `step` positions after `item` in `items`, stopping at the first or the last. */
+function stepWithin<T>(items: readonly T[], item: T, step: number): T {
+  const index = Math.min(Math.max(items.indexOf(item) + step, 0), items.length - 1);
+  const stepped = items[index];
+  if (stepped === undefined) {
+    throw new Error(`No item at index ${index}`);
+  }
+  return stepped;
+}
+
 /** How long it takes to fade a value to 1 or 0 by a toggle, from whatever value. */
 const FADE_DURATION_MS = 1000;
 
@@ -80,6 +110,8 @@ function createToggle(get: () => number, set: (value: number) => void): Toggle {
 }
 
 export type KeyboardController = {
+  /** What is selected now. It is updated in place. */
+  readonly selection: KeyboardSelection;
   /** Advances the fades of the toggles to `time`. Call this on every frame. */
   readonly update: (time: DOMHighResTimeStamp) => void;
 };
@@ -135,12 +167,17 @@ export function startKeyboardController(
     }
   };
 
-  let selectedTarget: "channel" | "output" | "ui" = "channel";
-  let selectedChannel = 0;
+  const selection: Selection = {
+    target: "channel",
+    channel: 0,
+    parameter: PARAMETERS[0],
+    outputParameter: OUTPUT_PARAMETERS[0],
+    uiParameter: UI_PARAMETERS[0],
+  };
   const handleChannelKey = (index: number, event: KeyboardEvent): void => {
     if (!event.altKey) {
-      selectedTarget = "channel";
-      selectedChannel = index;
+      selection.target = "channel";
+      selection.channel = index;
     } else if (!event.repeat) {
       channels.restart(index);
     }
@@ -176,32 +213,27 @@ export function startKeyboardController(
     }
   };
 
-  let selectedParameter = 0;
-  let selectedOutputParameter = 0;
-  let selectedUiParameter = 0;
   const selectParameterBy = (step: number): void => {
-    const select = (current: number, count: number): number =>
-      Math.min(Math.max(current + step, 0), count - 1);
-    switch (selectedTarget) {
+    switch (selection.target) {
       case "channel":
-        selectedParameter = select(selectedParameter, PARAMETERS.length);
+        selection.parameter = stepWithin(PARAMETERS, selection.parameter, step);
         break;
       case "output":
-        selectedOutputParameter = select(selectedOutputParameter, OUTPUT_PARAMETERS.length);
+        selection.outputParameter = stepWithin(OUTPUT_PARAMETERS, selection.outputParameter, step);
         break;
       case "ui":
-        selectedUiParameter = select(selectedUiParameter, UI_PARAMETERS.length);
+        selection.uiParameter = stepWithin(UI_PARAMETERS, selection.uiParameter, step);
         break;
       default:
-        throw new Error(`Unknown target: ${String(selectedTarget satisfies never)}`);
+        throw new Error(`Unknown target: ${String(selection.target satisfies never)}`);
     }
   };
 
   const changePostEffect = (slot: number, direction: "up" | "down", empty: boolean): void => {
     if (!empty) {
-      channels.stepPostEffect(selectedChannel, slot, direction === "up" ? -1 : 1);
+      channels.stepPostEffect(selection.channel, slot, direction === "up" ? -1 : 1);
     } else {
-      channels.emptyPostEffectSlot(selectedChannel, slot);
+      channels.emptyPostEffectSlot(selection.channel, slot);
     }
   };
 
@@ -214,11 +246,7 @@ export function startKeyboardController(
   };
 
   const changeOutputParameter = (direction: "up" | "down", toEnd: boolean): void => {
-    const parameter = OUTPUT_PARAMETERS[selectedOutputParameter];
-    if (parameter === undefined) {
-      return;
-    }
-    switch (parameter) {
+    switch (selection.outputParameter) {
       case "postEffect1":
         changeOutputPostEffect(0, direction, toEnd);
         break;
@@ -234,11 +262,7 @@ export function startKeyboardController(
   };
 
   const changeUiParameter = (direction: "up" | "down", toEnd: boolean): void => {
-    const parameter = UI_PARAMETERS[selectedUiParameter];
-    if (parameter === undefined) {
-      return;
-    }
-    switch (parameter) {
+    switch (selection.uiParameter) {
       case "opacity":
         uiOpacityToggle.change(direction, toEnd);
         break;
@@ -253,42 +277,38 @@ export function startKeyboardController(
   };
 
   const changeChannelParameter = (direction: "up" | "down", toEnd: boolean): void => {
-    const parameter = PARAMETERS[selectedParameter];
-    if (parameter === undefined) {
-      return;
-    }
-    switch (parameter) {
+    switch (selection.parameter) {
       case "program":
         if (!toEnd) {
-          channels.stepProgram(selectedChannel, direction === "up" ? -1 : 1);
+          channels.stepProgram(selection.channel, direction === "up" ? -1 : 1);
         }
         break;
       case "opacity":
-        getToggle(opacityToggles, selectedChannel).change(direction, toEnd);
+        getToggle(opacityToggles, selection.channel).change(direction, toEnd);
         break;
       case "blendMode":
         if (!toEnd) {
-          channels.stepBlendMode(selectedChannel, direction === "up" ? -1 : 1);
+          channels.stepBlendMode(selection.channel, direction === "up" ? -1 : 1);
         }
         break;
       case "layer":
         if (!toEnd) {
-          channels.moveLayerBy(selectedChannel, direction === "up" ? 1 : -1);
+          channels.moveLayerBy(selection.channel, direction === "up" ? 1 : -1);
         } else if (direction === "up") {
-          channels.moveLayerToTop(selectedChannel);
+          channels.moveLayerToTop(selection.channel);
         } else {
-          channels.moveLayerToBottom(selectedChannel);
+          channels.moveLayerToBottom(selection.channel);
         }
         break;
       case "easing":
         if (!toEnd) {
-          channels.stepEasingCurve(selectedChannel, direction === "up" ? -1 : 1);
+          channels.stepEasingCurve(selection.channel, direction === "up" ? -1 : 1);
         } else {
-          channels.stepSegmentBeats(selectedChannel, direction === "up" ? -1 : 1);
+          channels.stepSegmentBeats(selection.channel, direction === "up" ? -1 : 1);
         }
         break;
       case "easingStrength":
-        getToggle(strengthToggles, selectedChannel).change(direction, toEnd);
+        getToggle(strengthToggles, selection.channel).change(direction, toEnd);
         break;
       case "postEffect1":
         changePostEffect(0, direction, toEnd);
@@ -305,7 +325,7 @@ export function startKeyboardController(
   };
 
   const changeParameter = (direction: "up" | "down", toEnd: boolean): void => {
-    switch (selectedTarget) {
+    switch (selection.target) {
       case "channel":
         changeChannelParameter(direction, toEnd);
         break;
@@ -316,7 +336,7 @@ export function startKeyboardController(
         changeUiParameter(direction, toEnd);
         break;
       default:
-        throw new Error(`Unknown target: ${String(selectedTarget satisfies never)}`);
+        throw new Error(`Unknown target: ${String(selection.target satisfies never)}`);
     }
   };
 
@@ -357,7 +377,7 @@ export function startKeyboardController(
         handleChannelKey(3, event);
         break;
       case "Digit0":
-        selectedTarget = event.altKey ? "output" : "ui";
+        selection.target = event.altKey ? "output" : "ui";
         break;
       case "KeyQ":
         handleToggleKey(opacityToggles, 0, event);
@@ -428,6 +448,7 @@ export function startKeyboardController(
   });
 
   return {
+    selection,
     update: (time) => {
       for (const toggle of opacityToggles) {
         toggle.update(time);
