@@ -5,8 +5,8 @@ import type { Output } from "../../core/output.ts";
 import type { UiChannel } from "../../core/ui.ts";
 import type { KeyboardSelection } from "../keyboard.ts";
 import type { Box } from "./box.ts";
-import { createBpmBox } from "./bpm-box.ts";
 import { createChannelBox } from "./channel-box.ts";
+import { createGlobalBox } from "./global-box.ts";
 import { createOutputBox } from "./output-box.ts";
 import { createUiBox } from "./ui-box.ts";
 import { h } from "./views.ts";
@@ -38,7 +38,7 @@ export function createUiContent(container: HTMLElement, state: UiContentState): 
     createChannelBox(index, channel, clock, layers, selection),
   );
   const boxes: readonly Box[] = [
-    createBpmBox(clock),
+    createGlobalBox(clock),
     ...channelBoxes,
     createOutputBox(output, selection),
     createUiBox(ui, selection),

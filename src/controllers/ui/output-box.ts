@@ -16,7 +16,7 @@ export function createOutputBox(output: Readonly<Output>, selection: KeyboardSel
   };
   const element = boxElement(
     "ui-output-box",
-    ["Output"],
+    ["OUTPUT"],
     [[rows.postEffect1, rows.postEffect2, rows.postEffect3]],
   );
   const boxSelected = createClassToggle(element, "ui-box-selected");
