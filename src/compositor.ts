@@ -1,5 +1,12 @@
-import { type BlendMode, CHANNEL_COUNT, type Channel } from "./core/channel.ts";
+import {
+  type BlendMode,
+  CHANNEL_COUNT,
+  type Channel,
+  POST_EFFECT_SLOT_COUNT,
+} from "./core/channel.ts";
+import { type Output, outputTime } from "./core/output.ts";
 import { FULLSCREEN_VERTEX_WGSL } from "./gpu.ts";
+import { createPostEffectChain } from "./post-effect-chain.ts";
 
 /** Format of the channel textures. */
 export const CHANNEL_FORMAT: GPUTextureFormat = "rgba8unorm";
@@ -11,13 +18,16 @@ export type Compositor = {
    */
   readonly channelTextures: readonly GPUTexture[];
   /**
-   * Encodes commands that composite the channels on the screen over black. `order` is the indices
-   * of the channels from the bottom layer to the top.
+   * Encodes commands that composite the channels over black, apply the post effects of `output` at
+   * `beats` on the clock, and draw the result on the screen. `order` is the indices of the channels
+   * from the bottom layer to the top.
    */
   readonly encode: (
     encoder: GPUCommandEncoder,
     channels: readonly Channel[],
     order: readonly number[],
+    output: Output,
+    beats: number,
   ) => void;
 };
 
@@ -72,6 +82,16 @@ ${CHANNEL_INDICES.map((i) => `    textureLoad(channel${i}, p, 0),`).join("\n")}
 }
 `;
 
+const PRESENT_WGSL = /* wgsl */ `
+${FULLSCREEN_VERTEX_WGSL}
+
+@group(0) @binding(0) var source: texture_2d<f32>;
+
+@fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  return textureLoad(source, vec2u(position.xy), 0);
+}
+`;
+
 /** Size of `Layer` in the shader, in 32-bit words. */
 const LAYER_WORDS = 4;
 
@@ -94,6 +114,16 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
     }),
   );
 
+  const outputTexture = device.createTexture({
+    size: [screen.width, screen.height],
+    format: CHANNEL_FORMAT,
+    usage:
+      GPUTextureUsage.RENDER_ATTACHMENT
+      | GPUTextureUsage.TEXTURE_BINDING
+      | GPUTextureUsage.COPY_DST,
+  });
+  const postEffects = createPostEffectChain(device, outputTexture, POST_EFFECT_SLOT_COUNT);
+
   const layersU32 = new Uint32Array(CHANNEL_COUNT * LAYER_WORDS);
   const layersF32 = new Float32Array(layersU32.buffer);
   const layersBuffer = device.createBuffer({
@@ -101,28 +131,50 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  const module = device.createShaderModule({ code: COMPOSITE_WGSL });
-  const pipeline = device.createRenderPipeline({
+  const compositeModule = device.createShaderModule({ code: COMPOSITE_WGSL });
+  const compositePipeline = device.createRenderPipeline({
     layout: "auto",
-    vertex: { module },
-    fragment: { module, targets: [{ format }] },
+    vertex: { module: compositeModule },
+    fragment: { module: compositeModule, targets: [{ format: CHANNEL_FORMAT }] },
   });
-  const bindGroup = device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
+  const compositeBindGroup = device.createBindGroup({
+    layout: compositePipeline.getBindGroupLayout(0),
     entries: [
       ...channelTextures.map((texture, binding) => ({ binding, resource: texture.createView() })),
       { binding: CHANNEL_COUNT, resource: { buffer: layersBuffer } },
     ],
   });
 
+  const compositePassDescriptor: GPURenderPassDescriptor = {
+    colorAttachments: [
+      {
+        view: outputTexture.createView(),
+        clearValue: [0, 0, 0, 1],
+        loadOp: "clear",
+        storeOp: "store",
+      },
+    ],
+  };
+
+  // Draws the output texture on the canvas, whose format may differ from that of the output.
+  const presentModule = device.createShaderModule({ code: PRESENT_WGSL });
+  const presentPipeline = device.createRenderPipeline({
+    layout: "auto",
+    vertex: { module: presentModule },
+    fragment: { module: presentModule, targets: [{ format }] },
+  });
+  const presentBindGroup = device.createBindGroup({
+    layout: presentPipeline.getBindGroupLayout(0),
+    entries: [{ binding: 0, resource: outputTexture.createView() }],
+  });
   // Reused on every frame, replacing the view of the current canvas texture.
-  let colorAttachment: GPURenderPassColorAttachment | undefined = undefined;
-  const colorAttachments: GPURenderPassColorAttachment[] = [];
-  const passDescriptor: GPURenderPassDescriptor = { colorAttachments };
+  let presentAttachment: GPURenderPassColorAttachment | undefined = undefined;
+  const presentAttachments: GPURenderPassColorAttachment[] = [];
+  const presentPassDescriptor: GPURenderPassDescriptor = { colorAttachments: presentAttachments };
 
   return {
     channelTextures,
-    encode: (encoder, channels, order) => {
+    encode: (encoder, channels, order, output, beats) => {
       let offset = 0;
       for (const index of order) {
         const channel = channels[index];
@@ -136,18 +188,26 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
       }
       device.queue.writeBuffer(layersBuffer, 0, layersU32);
 
+      const compositePass = encoder.beginRenderPass(compositePassDescriptor);
+      compositePass.setPipeline(compositePipeline);
+      compositePass.setBindGroup(0, compositeBindGroup);
+      compositePass.draw(3);
+      compositePass.end();
+
+      postEffects.encode(encoder, outputTime(beats), output.postEffects);
+
       const view = context.getCurrentTexture().createView();
-      if (colorAttachment === undefined) {
-        colorAttachment = { view, clearValue: [0, 0, 0, 1], loadOp: "clear", storeOp: "store" };
-        colorAttachments.push(colorAttachment);
+      if (presentAttachment === undefined) {
+        presentAttachment = { view, loadOp: "clear", storeOp: "store" };
+        presentAttachments.push(presentAttachment);
       } else {
-        colorAttachment.view = view;
+        presentAttachment.view = view;
       }
-      const pass = encoder.beginRenderPass(passDescriptor);
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, bindGroup);
-      pass.draw(3);
-      pass.end();
+      const presentPass = encoder.beginRenderPass(presentPassDescriptor);
+      presentPass.setPipeline(presentPipeline);
+      presentPass.setBindGroup(0, presentBindGroup);
+      presentPass.draw(3);
+      presentPass.end();
     },
   };
 }

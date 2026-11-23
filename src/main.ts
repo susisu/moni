@@ -8,6 +8,7 @@ import {
   createLayers,
 } from "./core/channel.ts";
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
+import { createOutput } from "./core/output.ts";
 import { requestDevice } from "./gpu.ts";
 import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
@@ -37,6 +38,7 @@ const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
   i === 0 ? createChannel(tileWave, 1) : createChannel(triangleRing, 0),
 );
 const layers = createLayers(CHANNEL_COUNT);
+const output = createOutput();
 const keyboard = startKeyboardController(
   createClockControls(clock),
   createChannelControls(channels, layers, clock, videoPrograms, postEffects),
@@ -67,7 +69,7 @@ startTicker((time) => {
   for (const renderer of renderers) {
     renderer.encode(encoder, clock.beats);
   }
-  compositor.encode(encoder, channels, layers.order);
+  compositor.encode(encoder, channels, layers.order, output, clock.beats);
   commandBuffers[0] = encoder.finish();
   device.queue.submit(commandBuffers);
 });

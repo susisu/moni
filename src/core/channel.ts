@@ -92,6 +92,13 @@ export function stepPostEffect(
   return stepped;
 }
 
+/** Throws if `slot` is not the index of a post effect slot. */
+export function checkPostEffectSlot(slot: number): void {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= POST_EFFECT_SLOT_COUNT) {
+    throw new RangeError(`No post effect slot at index ${slot}`);
+  }
+}
+
 /** Returns the blend mode `step` positions after `mode` in `BLEND_MODES`, wrapping around. */
 export function stepBlendMode(mode: BlendMode, step: number): BlendMode {
   const count = BLEND_MODES.length;
@@ -176,11 +183,6 @@ export function createChannelControls(
     }
     return channel;
   };
-  const checkSlot = (slot: number): void => {
-    if (!Number.isInteger(slot) || slot < 0 || slot >= POST_EFFECT_SLOT_COUNT) {
-      throw new RangeError(`No post effect slot at index ${slot}`);
-    }
-  };
   return {
     restart: (index) => {
       getChannel(index).start = startOnRestart(clock.beats);
@@ -222,12 +224,12 @@ export function createChannelControls(
       easing.segmentBeats = stepSegmentBeats(easing.segmentBeats, step);
     },
     stepPostEffect: (index, slot, step) => {
-      checkSlot(slot);
+      checkPostEffectSlot(slot);
       const channel = getChannel(index);
       channel.postEffects[slot] = stepPostEffect(postEffects, channel.postEffects[slot], step);
     },
     emptyPostEffectSlot: (index, slot) => {
-      checkSlot(slot);
+      checkPostEffectSlot(slot);
       getChannel(index).postEffects[slot] = undefined;
     },
   };
