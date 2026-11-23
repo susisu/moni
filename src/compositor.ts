@@ -87,7 +87,10 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
     device.createTexture({
       size: [screen.width, screen.height],
       format: CHANNEL_FORMAT,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+      usage:
+        GPUTextureUsage.RENDER_ATTACHMENT
+        | GPUTextureUsage.TEXTURE_BINDING
+        | GPUTextureUsage.COPY_DST,
     }),
   );
 

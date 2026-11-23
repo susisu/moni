@@ -1,6 +1,6 @@
 import { type Channel, loopTime } from "./core/channel.ts";
 import { easeTime } from "./core/easing.ts";
-import type { VideoProgram, VideoProgramInstance } from "./video-program.ts";
+import type { VideoProgram, VideoProgramEnv, VideoProgramInstance } from "./video-program.ts";
 
 export type ChannelRenderer = {
   /** Encodes commands that draw the channel at `beats` on the clock. */
@@ -8,14 +8,10 @@ export type ChannelRenderer = {
 };
 
 /**
- * Creates a renderer that draws `channel` to `target` with an instance of its program. It draws
- * nothing until the first instance is created.
+ * Creates a renderer that draws `channel` with an instance of its program created in `env`. It
+ * draws nothing until the first instance is created.
  */
-export function createChannelRenderer(
-  device: GPUDevice,
-  channel: Channel,
-  target: GPUTexture,
-): ChannelRenderer {
+export function createChannelRenderer(env: VideoProgramEnv, channel: Channel): ChannelRenderer {
   let current:
     | { readonly program: VideoProgram; readonly instance: VideoProgramInstance }
     | undefined = undefined;
@@ -24,7 +20,7 @@ export function createChannelRenderer(
 
   const request = (program: VideoProgram): void => {
     requested = program;
-    program.create({ device, target }).then(
+    program.create(env).then(
       (instance) => {
         if (requested !== program) {
           instance.destroy();

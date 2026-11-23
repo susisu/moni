@@ -45,7 +45,7 @@ const renderers = channels.map((channel, i) => {
   if (target === undefined) {
     throw new Error(`No texture for channel ${i}`);
   }
-  return createChannelRenderer(device, channel, target);
+  return createChannelRenderer({ device, screen: canvas, target }, channel);
 });
 
 // Reused on every frame to avoid allocations.

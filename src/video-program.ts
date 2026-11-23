@@ -6,6 +6,8 @@ export type VideoProgram = {
 
 export type VideoProgramEnv = {
   readonly device: GPUDevice;
+  /** The canvas of the screen. Programs that use HTML in Canvas put their elements in it. */
+  readonly screen: HTMLCanvasElement;
   /** The texture to draw to, of the same size as the screen. Its alpha is premultiplied. */
   readonly target: GPUTexture;
 };
