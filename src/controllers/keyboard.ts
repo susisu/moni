@@ -8,10 +8,10 @@ import { estimateBpm, tap, type Taps } from "./tap-tempo.ts";
 /** How much a nudge speeds up or slows down the clock. */
 const NUDGE_RATIO = 0.05;
 
-/** How much the up and down keys change the opacities and the easing strength. */
+/** How much the left and right keys change the opacities and the easing strength. */
 const TOGGLED_VALUE_STEP = 0.05;
 
-/** The parameters of a channel that the left and right keys select from. */
+/** The parameters of a channel that the up and down keys select from. */
 const PARAMETERS = [
   "program",
   "opacity",
@@ -24,10 +24,10 @@ const PARAMETERS = [
   "postEffect3",
 ] as const;
 
-/** The parameters of the output that the left and right keys select from. */
+/** The parameters of the output that the up and down keys select from. */
 const OUTPUT_PARAMETERS = ["postEffect1", "postEffect2", "postEffect3"] as const;
 
-/** The parameters of the UI channel that the left and right keys select from. */
+/** The parameters of the UI channel that the up and down keys select from. */
 const UI_PARAMETERS = ["opacity", "blendMode"] as const;
 
 export type ChannelParameter = (typeof PARAMETERS)[number];
@@ -67,8 +67,8 @@ const FADE_DURATION_MS = 1000;
 type Toggle = {
   /** Starts a fade to the other end, or with `instant`, sets the value to it. */
   readonly switch: (time: DOMHighResTimeStamp, instant: boolean) => void;
-  /** Raises or lowers the value by a step, or with `toEnd`, sets it to 1 or 0. Stops the fade. */
-  readonly change: (direction: "up" | "down", toEnd: boolean) => void;
+  /** Lowers or raises the value by a step, or with `toEnd`, sets it to 0 or 1. Stops the fade. */
+  readonly change: (direction: "left" | "right", toEnd: boolean) => void;
   /** Advances the fade to `time`. */
   readonly update: (time: DOMHighResTimeStamp) => void;
 };
@@ -90,9 +90,9 @@ function createToggle(get: () => number, set: (value: number) => void): Toggle {
     change: (direction, toEnd) => {
       fade = undefined;
       if (!toEnd) {
-        set(get() + (direction === "up" ? TOGGLED_VALUE_STEP : -TOGGLED_VALUE_STEP));
+        set(get() + (direction === "left" ? -TOGGLED_VALUE_STEP : TOGGLED_VALUE_STEP));
       } else {
-        on = direction === "up";
+        on = direction === "right";
         set(on ? 1 : 0);
       }
     },
@@ -132,12 +132,13 @@ export type KeyboardController = {
  *   instantly
  * - A / S / D / F: same as Q / W / E / R for the easing strength
  * - P: same as Q / W / E / R for the opacity of the UI channel
- * - Left / Right: select a parameter of the selected channel, the output, or the UI channel
- * - Up / Down: change the selected parameter
+ * - Up / Down: select the previous / next parameter of the selected channel, the output, or the
+ *   UI channel
+ * - Left / Right: change the selected parameter
  *   - Program: switch to the previous / next program
- *   - Opacity: raise / lower by a step. With Option, set to 1 / 0. Either stops the fade
+ *   - Opacity: lower / raise by a step. With Option, set to 0 / 1. Either stops the fade
  *   - Blend mode: switch to the previous / next mode
- *   - Layer: move up / down by one. With Option, move to the top / bottom
+ *   - Layer: move down / up by one. With Option, move to the bottom / top
  *   - Easing: switch to the previous / next curve. With Option, switch to the shorter / longer
  *     segments
  *   - Easing strength: same as the opacity
@@ -232,46 +233,54 @@ export function startKeyboardController(
     }
   };
 
-  const changePostEffect = (slot: number, direction: "up" | "down", empty: boolean): void => {
-    if (!empty) {
-      channels.stepPostEffect(selection.channel, slot, direction === "up" ? -1 : 1);
+  const changePostEffect = (
+    slot: number,
+    direction: "left" | "right",
+    withOption: boolean,
+  ): void => {
+    if (!withOption) {
+      channels.stepPostEffect(selection.channel, slot, direction === "left" ? -1 : 1);
     } else {
       channels.emptyPostEffectSlot(selection.channel, slot);
     }
   };
 
-  const changeOutputPostEffect = (slot: number, direction: "up" | "down", empty: boolean): void => {
-    if (!empty) {
-      output.stepPostEffect(slot, direction === "up" ? -1 : 1);
+  const changeOutputPostEffect = (
+    slot: number,
+    direction: "left" | "right",
+    withOption: boolean,
+  ): void => {
+    if (!withOption) {
+      output.stepPostEffect(slot, direction === "left" ? -1 : 1);
     } else {
       output.emptyPostEffectSlot(slot);
     }
   };
 
-  const changeOutputParameter = (direction: "up" | "down", toEnd: boolean): void => {
+  const changeOutputParameter = (direction: "left" | "right", withOption: boolean): void => {
     switch (selection.outputParameter) {
       case "postEffect1":
-        changeOutputPostEffect(0, direction, toEnd);
+        changeOutputPostEffect(0, direction, withOption);
         break;
       case "postEffect2":
-        changeOutputPostEffect(1, direction, toEnd);
+        changeOutputPostEffect(1, direction, withOption);
         break;
       case "postEffect3":
-        changeOutputPostEffect(2, direction, toEnd);
+        changeOutputPostEffect(2, direction, withOption);
         break;
       default:
         break;
     }
   };
 
-  const changeUiParameter = (direction: "up" | "down", toEnd: boolean): void => {
+  const changeUiParameter = (direction: "left" | "right", withOption: boolean): void => {
     switch (selection.uiParameter) {
       case "opacity":
-        uiOpacityToggle.change(direction, toEnd);
+        uiOpacityToggle.change(direction, withOption);
         break;
       case "blendMode":
-        if (!toEnd) {
-          ui.stepBlendMode(direction === "up" ? -1 : 1);
+        if (!withOption) {
+          ui.stepBlendMode(direction === "left" ? -1 : 1);
         }
         break;
       default:
@@ -279,64 +288,64 @@ export function startKeyboardController(
     }
   };
 
-  const changeChannelParameter = (direction: "up" | "down", toEnd: boolean): void => {
+  const changeChannelParameter = (direction: "left" | "right", withOption: boolean): void => {
     switch (selection.parameter) {
       case "program":
-        if (!toEnd) {
-          channels.stepProgram(selection.channel, direction === "up" ? -1 : 1);
+        if (!withOption) {
+          channels.stepProgram(selection.channel, direction === "left" ? -1 : 1);
         }
         break;
       case "opacity":
-        getToggle(opacityToggles, selection.channel).change(direction, toEnd);
+        getToggle(opacityToggles, selection.channel).change(direction, withOption);
         break;
       case "blendMode":
-        if (!toEnd) {
-          channels.stepBlendMode(selection.channel, direction === "up" ? -1 : 1);
+        if (!withOption) {
+          channels.stepBlendMode(selection.channel, direction === "left" ? -1 : 1);
         }
         break;
       case "layer":
-        if (!toEnd) {
-          channels.moveLayerBy(selection.channel, direction === "up" ? 1 : -1);
-        } else if (direction === "up") {
+        if (!withOption) {
+          channels.moveLayerBy(selection.channel, direction === "left" ? -1 : 1);
+        } else if (direction === "right") {
           channels.moveLayerToTop(selection.channel);
         } else {
           channels.moveLayerToBottom(selection.channel);
         }
         break;
       case "easing":
-        if (!toEnd) {
-          channels.stepEasingCurve(selection.channel, direction === "up" ? -1 : 1);
+        if (!withOption) {
+          channels.stepEasingCurve(selection.channel, direction === "left" ? -1 : 1);
         } else {
-          channels.stepSegmentBeats(selection.channel, direction === "up" ? -1 : 1);
+          channels.stepSegmentBeats(selection.channel, direction === "left" ? -1 : 1);
         }
         break;
       case "easingStrength":
-        getToggle(strengthToggles, selection.channel).change(direction, toEnd);
+        getToggle(strengthToggles, selection.channel).change(direction, withOption);
         break;
       case "postEffect1":
-        changePostEffect(0, direction, toEnd);
+        changePostEffect(0, direction, withOption);
         break;
       case "postEffect2":
-        changePostEffect(1, direction, toEnd);
+        changePostEffect(1, direction, withOption);
         break;
       case "postEffect3":
-        changePostEffect(2, direction, toEnd);
+        changePostEffect(2, direction, withOption);
         break;
       default:
         break;
     }
   };
 
-  const changeParameter = (direction: "up" | "down", toEnd: boolean): void => {
+  const changeParameter = (direction: "left" | "right", withOption: boolean): void => {
     switch (selection.target) {
       case "channel":
-        changeChannelParameter(direction, toEnd);
+        changeChannelParameter(direction, withOption);
         break;
       case "output":
-        changeOutputParameter(direction, toEnd);
+        changeOutputParameter(direction, withOption);
         break;
       case "ui":
-        changeUiParameter(direction, toEnd);
+        changeUiParameter(direction, withOption);
         break;
       case "none":
         break;
@@ -416,17 +425,17 @@ export function startKeyboardController(
           uiOpacityToggle.switch(event.timeStamp, event.altKey);
         }
         break;
-      case "ArrowLeft":
+      case "ArrowUp":
         selectParameterBy(-1);
         break;
-      case "ArrowRight":
+      case "ArrowDown":
         selectParameterBy(1);
         break;
-      case "ArrowUp":
-        changeParameter("up", event.altKey);
+      case "ArrowLeft":
+        changeParameter("left", event.altKey);
         break;
-      case "ArrowDown":
-        changeParameter("down", event.altKey);
+      case "ArrowRight":
+        changeParameter("right", event.altKey);
         break;
       default:
         break;
