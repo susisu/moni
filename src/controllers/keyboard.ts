@@ -125,8 +125,8 @@ export type KeyboardController = {
  * - Tab: skip
  * - 1-4: select a channel
  * - Option + 1-4: restart a channel
- * - 0: select the UI channel
- * - Option + 0: select the output
+ * - 0: select the output
+ * - Option + 0: select the UI channel
  * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately. With Option, set it
  *   instantly
  * - A / S / D / F: same as Q / W / E / R for the easing strength
@@ -377,7 +377,7 @@ export function startKeyboardController(
         handleChannelKey(3, event);
         break;
       case "Digit0":
-        selection.target = event.altKey ? "output" : "ui";
+        selection.target = event.altKey ? "ui" : "output";
         break;
       case "KeyQ":
         handleToggleKey(opacityToggles, 0, event);
