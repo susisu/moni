@@ -3,6 +3,7 @@ import type { Channel, Layers } from "../../core/channel.ts";
 import type { Clock } from "../../core/clock.ts";
 import type { Output } from "../../core/output.ts";
 import type { UiChannel } from "../../core/ui.ts";
+import type { FpsMeter } from "../../fps-meter.ts";
 import type { KeyboardSelection } from "../keyboard.ts";
 import type { Box } from "./box.ts";
 import { createChannelBox } from "./channel-box.ts";
@@ -19,6 +20,7 @@ export type UiContentState = {
   readonly output: Readonly<Output>;
   readonly ui: Readonly<UiChannel>;
   readonly selection: KeyboardSelection;
+  readonly fpsMeter: FpsMeter;
 };
 
 export type UiContent = {
@@ -29,16 +31,16 @@ export type UiContent = {
 };
 
 /**
- * Writes the contents of the UI into `container`: a row of boxes at the bottom, for the tempo, the
- * channels, the output, and the UI channel, from left to right.
+ * Writes the contents of the UI into `container`: a row of boxes at the bottom, for the tempo and
+ * the frame rate, the channels, the output, and the UI channel, from left to right.
  */
 export function createUiContent(container: HTMLElement, state: UiContentState): UiContent {
-  const { clock, channels, layers, output, ui, selection } = state;
+  const { clock, channels, layers, output, ui, selection, fpsMeter } = state;
   const channelBoxes = channels.map((channel, index) =>
     createChannelBox(index, channel, clock, layers, selection),
   );
   const boxes: readonly Box[] = [
-    createGlobalBox(clock),
+    createGlobalBox(clock, fpsMeter),
     ...channelBoxes,
     createOutputBox(output, selection),
     createUiBox(ui, selection),

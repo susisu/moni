@@ -11,6 +11,7 @@ import {
 import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
 import { createOutput, createOutputControls } from "./core/output.ts";
 import { createUiChannel, createUiChannelControls } from "./core/ui.ts";
+import { createFpsMeter } from "./fps-meter.ts";
 import { requestDevice } from "./gpu.ts";
 import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
@@ -57,6 +58,7 @@ const renderers = channels.map((channel, i) => {
   return createChannelRenderer({ device, screen: canvas, target }, channel);
 });
 const uiRenderer = createUiRenderer(device, canvas, compositor.uiTexture);
+const fpsMeter = createFpsMeter();
 const uiContent = createUiContent(uiRenderer.container, {
   clock,
   channels,
@@ -64,6 +66,7 @@ const uiContent = createUiContent(uiRenderer.container, {
   output,
   ui,
   selection: keyboard.selection,
+  fpsMeter,
 });
 // oxlint-disable-next-line typescript/no-floating-promises, unicorn/prefer-top-level-await -- `ready` never rejects, and the page must not wait for it.
 uiRenderer.ready.then(() => {
@@ -75,6 +78,7 @@ const commandBuffers: GPUCommandBuffer[] = [];
 
 let lastTime: DOMHighResTimeStamp | undefined = undefined;
 startTicker((time) => {
+  fpsMeter.tick(time);
   keyboard.update(time);
 
   const elapsedMs = lastTime === undefined ? 0 : time - lastTime;
