@@ -18,14 +18,14 @@
     "test:dev": "vitest dev"
   },
   "devDependencies": {
-    "@susisu/oxlint-config": "^0.0.1",
+    "@susisu/oxlint-config": "^0.0.2",
     "@types/node": "^26.6.6",
     "@webgpu/types": "^0.1.74",
-    "oxfmt": "^0.78.0",
-    "oxlint": "^1.93.0",
-    "oxlint-tsgolint": "^7.0.2007",
+    "oxfmt": "^0.79.0",
+    "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "^7.0.2008",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   }
 }
