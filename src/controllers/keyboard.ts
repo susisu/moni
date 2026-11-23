@@ -8,6 +8,11 @@ import { estimateBpm, tap, type Taps } from "./tap-tempo.ts";
 /** How much a nudge speeds up or slows down the clock. */
 const NUDGE_RATIO = 0.05;
 
+/** How much the period and comma keys change the BPM. */
+const BPM_STEP = 1;
+/** How much the period and comma keys change the BPM with Option. */
+const FINE_BPM_STEP = 0.01;
+
 /** How much the left and right keys change the opacities and the easing strength. */
 const TOGGLED_VALUE_STEP = 0.05;
 
@@ -123,6 +128,7 @@ export type KeyboardController = {
  * - Left Shift (hold): nudge slower
  * - Right Shift (hold): nudge faster
  * - Tab: skip
+ * - Period / Comma: raise / lower the BPM by 1. With Option, by 0.01
  * - 1-4: select a channel
  * - Option + 1-4: restart a channel
  * - 0: select the output
@@ -167,6 +173,10 @@ export function startKeyboardController(
     if (bpm !== undefined) {
       clock.setBpm(bpm);
     }
+  };
+
+  const changeBpmBy = (delta: number): void => {
+    clock.setBpm(clock.getBpm() + delta);
   };
 
   const selection: Selection = {
@@ -377,6 +387,12 @@ export function startKeyboardController(
         if (!event.repeat) {
           clock.skip();
         }
+        break;
+      case "Period":
+        changeBpmBy(event.altKey ? FINE_BPM_STEP : BPM_STEP);
+        break;
+      case "Comma":
+        changeBpmBy(event.altKey ? -FINE_BPM_STEP : -BPM_STEP);
         break;
       case "Digit1":
         handleChannelKey(0, event);

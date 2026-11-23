@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { advanceBeats, skipBeats } from "./clock.ts";
+import { advanceBeats, createClock, createClockControls, skipBeats } from "./clock.ts";
 
 describe("advanceBeats", () => {
   it("advances one beat in 500 ms at 120 BPM", () => {
@@ -33,5 +33,24 @@ describe("skipBeats", () => {
   it("returns the multiple of 8 after the beats when the beats is a multiple of 8", () => {
     expect(skipBeats(0)).toBe(8);
     expect(skipBeats(16)).toBe(24);
+  });
+});
+
+describe("createClockControls", () => {
+  it("sets the BPM", () => {
+    const clock = createClock();
+    const controls = createClockControls(clock);
+    controls.setBpm(128.5);
+    expect(clock.bpm).toBe(128.5);
+    expect(controls.getBpm()).toBe(128.5);
+  });
+
+  it("clamps the BPM to [1, 240]", () => {
+    const clock = createClock();
+    const controls = createClockControls(clock);
+    controls.setBpm(300);
+    expect(clock.bpm).toBe(240);
+    controls.setBpm(0);
+    expect(clock.bpm).toBe(1);
   });
 });
