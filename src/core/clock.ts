@@ -5,7 +5,7 @@
  * render loop.
  */
 export type Clock = {
-  /** Tempo in beats per minute, in [1, 240]. */
+  /** Tempo in beats per minute, in [1, 573]. */
   bpm: number;
   /** Multiplier for the speed at which the beats advance. 1 when not nudged. */
   rate: number;
@@ -15,7 +15,7 @@ export type Clock = {
 
 const INITIAL_BPM = 120;
 export const MIN_BPM = 1;
-export const MAX_BPM = 240;
+export const MAX_BPM = 573;
 
 export function createClock(): Clock {
   return { bpm: INITIAL_BPM, rate: 1, beats: 0 };
@@ -37,7 +37,7 @@ export function skipBeats(beats: number): number {
 /** Operations on the clock, through which controllers change it. */
 export type ClockControls = {
   readonly getBpm: () => number;
-  /** Sets the BPM, clamped to [1, 240]. */
+  /** Sets the BPM, clamped to [1, 573]. */
   readonly setBpm: (bpm: number) => void;
   readonly setRate: (rate: number) => void;
   /** Advances the beats to the next multiple of 8. */

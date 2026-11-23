@@ -45,11 +45,11 @@ describe("createClockControls", () => {
     expect(controls.getBpm()).toBe(128.5);
   });
 
-  it("clamps the BPM to [1, 240]", () => {
+  it("clamps the BPM to [1, 573]", () => {
     const clock = createClock();
     const controls = createClockControls(clock);
-    controls.setBpm(300);
-    expect(clock.bpm).toBe(240);
+    controls.setBpm(600);
+    expect(clock.bpm).toBe(573);
     controls.setBpm(0);
     expect(clock.bpm).toBe(1);
   });
