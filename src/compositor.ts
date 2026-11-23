@@ -24,9 +24,18 @@ export type Compositor = {
    */
   readonly uiTexture: GPUTexture;
   /**
+   * Sets the rectangles in pixels where the previews of the channels are drawn, one for each
+   * channel. No previews are drawn until this is called.
+   */
+  readonly setPreviewRects: (rects: readonly DOMRectReadOnly[]) => void;
+  /**
    * Encodes commands that composite the channels over black, apply the post effects of `output` at
-   * `beats` on the clock, composite the UI channel on top, and draw the result on the screen.
-   * `order` is the indices of the channels from the bottom layer to the top.
+   * `beats` on the clock, draw the previews of the channels and composite the UI channel on top,
+   * and draw the result on the screen. `order` is the indices of the channels from the bottom
+   * layer to the top.
+   *
+   * The previews show the channels over black, faded with the opacity of the UI channel but not
+   * blended with its blend mode.
    */
   readonly encode: (
     encoder: GPUCommandEncoder,
@@ -47,6 +56,9 @@ const BLEND_MODE_IDS: { readonly [M in BlendMode]: number } = {
 };
 
 const CHANNEL_INDICES = Array.from({ length: CHANNEL_COUNT }, (_, i) => i);
+
+/** Binding of the first channel texture in the shader that draws the previews. */
+const PREVIEW_CHANNEL_BINDING = 4;
 
 // Blends an opaque backdrop color b with a straight (not premultiplied) source color s.
 const BLEND_WGSL = /* wgsl */ `
@@ -104,10 +116,40 @@ struct Ui {
 @group(0) @binding(0) var output_texture: texture_2d<f32>;
 @group(0) @binding(1) var ui_texture: texture_2d<f32>;
 @group(0) @binding(2) var<uniform> ui: Ui;
+// x, y, width, and height of each preview.
+@group(0) @binding(3) var<uniform> preview_rects: array<vec4f, ${CHANNEL_COUNT}>;
+${CHANNEL_INDICES.map((i) => `@group(0) @binding(${PREVIEW_CHANNEL_BINDING + i}) var channel${i}: texture_2d<f32>;`).join("\n")}
+
+fn inside(rect: vec4f, position: vec2f) -> bool {
+  return all(position >= rect.xy) && all(position < rect.xy + rect.zw);
+}
+
+// Returns the average of the texels of \`source\` covered by the pixel at \`p\` of the preview of it
+// drawn in \`rect\`.
+fn preview(source: texture_2d<f32>, rect: vec4f, p: vec2f) -> vec4f {
+  let size = vec2f(textureDimensions(source));
+  let scale = size / rect.zw;
+  let start = clamp(round((p - rect.xy) * scale), vec2f(0.0), size - 1.0);
+  let end = clamp(round((p + 1.0 - rect.xy) * scale), start + 1.0, size);
+  var sum = vec4f(0.0);
+  for (var y = u32(start.y); y < u32(end.y); y++) {
+    for (var x = u32(start.x); x < u32(end.x); x++) {
+      sum += textureLoad(source, vec2u(x, y), 0);
+    }
+  }
+  return sum / ((end.x - start.x) * (end.y - start.y));
+}
 
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let p = vec2u(position.xy);
   var color = textureLoad(output_texture, p, 0).rgb;
+  // The alpha of the channels is premultiplied, so their colors are those over black.
+${CHANNEL_INDICES.map(
+  (i) => `  if (inside(preview_rects[${i}], position.xy)) {
+    let preview_color = preview(channel${i}, preview_rects[${i}], vec2f(p)).rgb;
+    color = mix(color, preview_color, ui.opacity);
+  }`,
+).join("\n")}
   let source = textureLoad(ui_texture, p, 0);
   if (source.a > 0.0) {
     let blended = blend(ui.blend_mode, color, source.rgb / source.a);
@@ -122,6 +164,9 @@ const LAYER_WORDS = 4;
 
 /** Size of `Ui` in the shader, in 32-bit words. */
 const UI_WORDS = 2;
+
+/** Size of each rectangle in `preview_rects` in the shader, in 32-bit words. */
+const PREVIEW_RECT_WORDS = 4;
 
 export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): Compositor {
   const context = screen.getContext("webgpu");
@@ -200,6 +245,13 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
+  const previewRectsF32 = new Float32Array(CHANNEL_COUNT * PREVIEW_RECT_WORDS);
+  // Zero-sized rectangles until set, in which no previews are drawn.
+  const previewRectsBuffer = device.createBuffer({
+    size: previewRectsF32.byteLength,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+
   // Draws the output texture with the UI on the canvas, whose format may differ from that of the
   // output.
   const presentModule = device.createShaderModule({ code: PRESENT_WGSL });
@@ -214,6 +266,11 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
       { binding: 0, resource: outputTexture.createView() },
       { binding: 1, resource: uiTexture.createView() },
       { binding: 2, resource: { buffer: uiBuffer } },
+      { binding: 3, resource: { buffer: previewRectsBuffer } },
+      ...channelTextures.map((texture, i) => ({
+        binding: PREVIEW_CHANNEL_BINDING + i,
+        resource: texture.createView(),
+      })),
     ],
   });
   // Reused on every frame, replacing the view of the current canvas texture.
@@ -224,6 +281,15 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
   return {
     channelTextures,
     uiTexture,
+    setPreviewRects: (rects) => {
+      if (rects.length !== CHANNEL_COUNT) {
+        throw new RangeError(`Expected ${CHANNEL_COUNT} preview rectangles, got ${rects.length}`);
+      }
+      for (const [i, rect] of rects.entries()) {
+        previewRectsF32.set([rect.x, rect.y, rect.width, rect.height], i * PREVIEW_RECT_WORDS);
+      }
+      device.queue.writeBuffer(previewRectsBuffer, 0, previewRectsF32);
+    },
     encode: (encoder, channels, order, output, ui, beats) => {
       let offset = 0;
       for (const index of order) {

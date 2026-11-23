@@ -65,6 +65,10 @@ const uiContent = createUiContent(uiRenderer.container, {
   ui,
   selection: keyboard.selection,
 });
+// oxlint-disable-next-line typescript/no-floating-promises, unicorn/prefer-top-level-await -- `ready` never rejects, and the page must not wait for it.
+uiRenderer.ready.then(() => {
+  compositor.setPreviewRects(uiContent.channelBoxes.map((box) => uiRenderer.measure(box)));
+});
 
 // Reused on every frame to avoid allocations.
 const commandBuffers: GPUCommandBuffer[] = [];

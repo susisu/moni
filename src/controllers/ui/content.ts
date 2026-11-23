@@ -22,6 +22,8 @@ export type UiContentState = {
 };
 
 export type UiContent = {
+  /** The boxes of the channels, in the order of the channels. */
+  readonly channelBoxes: readonly HTMLElement[];
   /** Updates the contents to the current state. Call this on every frame. */
   readonly update: () => void;
 };
@@ -32,14 +34,18 @@ export type UiContent = {
  */
 export function createUiContent(container: HTMLElement, state: UiContentState): UiContent {
   const { clock, channels, layers, output, ui, selection } = state;
+  const channelBoxes = channels.map((channel, index) =>
+    createChannelBox(index, channel, clock, layers, selection),
+  );
   const boxes: readonly Box[] = [
     createBpmBox(clock),
-    ...channels.map((channel, index) => createChannelBox(index, channel, clock, layers, selection)),
+    ...channelBoxes,
     createOutputBox(output, selection),
     createUiBox(ui, selection),
   ];
   container.append(h("div", "ui-content", ...boxes.map((box) => box.element)));
   return {
+    channelBoxes: channelBoxes.map((box) => box.element),
     update: () => {
       for (const box of boxes) {
         box.update();
