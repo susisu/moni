@@ -4,6 +4,7 @@ import type { VideoProgram } from "../video-program.ts";
 
 /** "Hello, world!" in the center of the screen, over a transparent background. */
 export const helloWorld: VideoProgram = {
+  id: "hello-world",
   name: "helloWorld",
   loopBeats: 8,
   create: async ({ device, screen, target }) => {

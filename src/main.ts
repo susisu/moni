@@ -13,6 +13,7 @@ import { createOutput, createOutputControls } from "./core/output.ts";
 import { createUiChannel, createUiChannelControls } from "./core/ui.ts";
 import { createFpsMeter } from "./fps-meter.ts";
 import { requestDevice } from "./gpu.ts";
+import { startAutoSave } from "./persistence.ts";
 import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
 import { createUiRenderer } from "./ui-renderer.ts";
@@ -44,6 +45,7 @@ const channels = Array.from({ length: CHANNEL_COUNT }, (_, i) =>
 const layers = createLayers(CHANNEL_COUNT);
 const output = createOutput();
 const ui = createUiChannel();
+startAutoSave({ clock, channels, layers, output, ui });
 const keyboard = startKeyboardController(
   createClockControls(clock),
   createChannelControls(channels, layers, clock, videoPrograms, postEffects),

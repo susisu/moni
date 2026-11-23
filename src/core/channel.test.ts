@@ -40,6 +40,7 @@ describe("startOnRestart", () => {
 
 describe("stepProgram", () => {
   const createProgram = (): VideoProgram => ({
+    id: "program",
     name: "program",
     loopBeats: 8,
     create: async () => await Promise.reject(new Error("Not implemented")),
@@ -66,6 +67,7 @@ describe("stepProgram", () => {
 
 describe("stepPostEffect", () => {
   const createPostEffect = (): PostEffect => ({
+    id: "postEffect",
     name: "postEffect",
     create: async () => await Promise.reject(new Error("Not implemented")),
   });

@@ -57,6 +57,7 @@ fn coverage(d: f32) -> f32 {
  * the opposite direction. The triangle of the current beat is filled and pulses on the beat.
  */
 export const triangleRing: VideoProgram = {
+  id: "triangle-ring",
   name: "triangleRing",
   loopBeats: 8,
   create: async ({ device, target }) => {

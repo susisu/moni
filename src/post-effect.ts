@@ -1,4 +1,6 @@
 export type PostEffect = {
+  /** Identifies the post effect in the saved state. Unique among the post effects in the library. */
+  readonly id: string;
   /** The name shown in the UI. */
   readonly name: string;
   readonly create: (env: PostEffectEnv) => Promise<PostEffectInstance>;

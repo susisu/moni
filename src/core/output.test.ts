@@ -16,6 +16,7 @@ describe("outputTime", () => {
 
 describe("createOutputControls", () => {
   const createPostEffect = (): PostEffect => ({
+    id: "postEffect",
     name: "postEffect",
     create: async () => await Promise.reject(new Error("Not implemented")),
   });

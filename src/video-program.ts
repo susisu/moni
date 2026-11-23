@@ -1,4 +1,6 @@
 export type VideoProgram = {
+  /** Identifies the program in the saved state. Unique among the programs in the library. */
+  readonly id: string;
   /** The name shown in the UI. */
   readonly name: string;
   /** Length of the loop in beats. A multiple of 8. */

@@ -28,6 +28,7 @@ const PERIOD_BEATS = 2.0;
  * of one side comes in from the other.
  */
 export const wave: PostEffect = {
+  id: "wave",
   name: "wave",
   create: async ({ device }) => {
     const module = device.createShaderModule({ code: WAVE_WGSL });
