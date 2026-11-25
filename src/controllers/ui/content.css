@@ -120,6 +120,20 @@
   background-clip: padding-box;
 }
 
+.ui-beat-indicator {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  border: 1px solid rgb(255 255 255 / 50%);
+  border-radius: 50%;
+}
+
+.ui-beat-indicator-lit {
+  background: #fff;
+  background-clip: padding-box;
+}
+
 .ui-selected {
   background: #fff;
   color: #000;
