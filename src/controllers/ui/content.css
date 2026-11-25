@@ -1,27 +1,32 @@
 .ui-content {
-  --preview-width: 320px;
-  --preview-height: 180px;
-  --row-height: 24px;
-  --row-gap: 6px;
+  --preview-width: 256px;
+  --preview-height: 144px;
+  --side-width: 160px;
+  --row-height: 20px;
+  --row-gap: 4px;
 
   box-sizing: border-box;
   height: 100%;
-  padding: 8px;
+  padding: 6px;
   display: grid;
-  grid-template-columns: 1fr repeat(4, var(--preview-width)) 1fr 1fr;
+  grid-template-columns: var(--side-width) repeat(4, var(--preview-width)) repeat(
+      2,
+      var(--side-width)
+    );
   grid-template-rows: var(--preview-height);
   align-content: end;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
   color: #fff;
   font:
-    18px / var(--row-height) "M PLUS 1 Code",
+    14px / var(--row-height) "M PLUS 1 Code",
     Menlo,
     monospace;
 }
 
 .ui-box {
   min-width: 0;
-  padding: 3px;
+  padding: 2px;
   display: flex;
   flex-direction: column;
   gap: var(--row-gap);
@@ -29,7 +34,7 @@
 }
 
 .ui-box-selected {
-  box-shadow: inset 0 0 0 3px #fff;
+  box-shadow: inset 0 0 0 2px #fff;
 }
 
 .ui-body {
@@ -92,7 +97,7 @@
 .ui-bar {
   box-sizing: border-box;
   display: block;
-  height: 10px;
+  height: 8px;
   border: 1px solid rgb(255 255 255 / 50%);
 }
 
@@ -107,8 +112,8 @@
   --count: 1;
 
   box-sizing: border-box;
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   border: 1px solid rgb(255 255 255 / 50%);
   border-radius: 50%;
   background: conic-gradient(#fff 0 calc(1turn * var(--filled) / var(--count)), transparent 0);
