@@ -35,7 +35,7 @@ const createState = (): CoreState => ({
       opacity: 0.4,
       blendMode: "add",
       easing: { curve: "out", strength: 0.7, segmentBeats: 2 },
-      macro: 0,
+      macro: 0.6,
       postEffects: [undefined, secondPostEffect, firstPostEffect],
     },
     createChannel(firstProgram, 1),
@@ -88,6 +88,7 @@ describe("restoreState", () => {
     ["a wrong number of channels", { ...saved, channels: saved.channels.slice(1) }],
     ["an unknown program", withFirstChannel({ program: "unknown" })],
     ["an opacity out of the range", withFirstChannel({ opacity: 1.5 })],
+    ["a macro out of the range", withFirstChannel({ macro: -0.1 })],
     ["an unknown blend mode", { ...saved, ui: { ...saved.ui, blendMode: "overlay" } }],
     [
       "an unknown length of the easing segments",

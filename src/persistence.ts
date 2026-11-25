@@ -39,6 +39,7 @@ export type SavedState = {
       readonly strength: number;
       readonly segmentBeats: SegmentBeats;
     };
+    readonly macro: number;
     /** The ids of the post effects in the slots. `null` for an empty slot. */
     readonly postEffects: ReadonlyArray<string | null>;
   }>;
@@ -111,6 +112,7 @@ function savedStateSchema(
               strength: unitIntervalSchema,
               segmentBeats: v.picklist(SEGMENT_BEATS),
             }),
+            macro: unitIntervalSchema,
             postEffects: postEffectSlotsSchema(postEffects),
           }),
         ),
@@ -134,6 +136,7 @@ function savedStateSchema(
         ...createChannel(channel.program, channel.opacity),
         blendMode: channel.blendMode,
         easing: channel.easing,
+        macro: channel.macro,
         postEffects: channel.postEffects,
       })),
       layers: { ...createLayers(CHANNEL_COUNT), order: saved.layers },
@@ -161,6 +164,7 @@ export function toSavedState(state: CoreState): SavedState {
         strength: channel.easing.strength,
         segmentBeats: channel.easing.segmentBeats,
       },
+      macro: channel.macro,
       postEffects: postEffectIds(channel.postEffects),
     })),
     layers: [...layers.order],
