@@ -29,8 +29,6 @@ export function createChannelBox(
   const program = createText("ui-program", (value: VideoProgram) => value.name);
   const pie = createBeatPie();
   const loopBeats = createText("", (value: number) => String(value));
-  // Numbered from 1 at the bottom.
-  const layer = createText("", (position: number) => String(position + 1));
   const opacity = createBar();
   const blendMode = createText("", (mode: BlendMode) => mode);
   const curve = createText("", (value: EasingCurve) => CURVE_LABELS[value]);
@@ -39,11 +37,12 @@ export function createChannelBox(
   const postEffect1 = createPostEffectText();
   const postEffect2 = createPostEffectText();
   const postEffect3 = createPostEffectText();
+  // Numbered from 1 at the bottom.
+  const layer = createText("", (position: number) => String(position + 1));
 
   // The program is in the header, so only its name is highlighted.
   const rows: { readonly [P in ChannelParameter]: HTMLElement } = {
     program: program.element,
-    layer: row("layer", layer.element),
     opacity: row("opa", opacity.element),
     blendMode: row("blend", blendMode.element),
     easing: row("ease", curve.element, "/", segmentBeats.element),
@@ -51,13 +50,14 @@ export function createChannelBox(
     postEffect1: row("fx1", postEffect1.element),
     postEffect2: row("fx2", postEffect2.element),
     postEffect3: row("fx3", postEffect3.element),
+    layer: row("lyr", layer.element),
   };
   const element = boxElement(
     "ui-channel-box",
     [String(index + 1), program.element, pie.element, loopBeats.element],
     [
-      [rows.layer, rows.opacity, rows.blendMode, rows.easing, rows.easingStrength],
-      [rows.postEffect1, rows.postEffect2, rows.postEffect3],
+      [rows.opacity, rows.blendMode, rows.easing, rows.easingStrength],
+      [rows.postEffect1, rows.postEffect2, rows.postEffect3, rows.layer],
     ],
   );
   const boxSelected = createClassToggle(element, "ui-box-selected");
@@ -72,7 +72,6 @@ export function createChannelBox(
         channel.program.loopBeats,
       );
       loopBeats.set(channel.program.loopBeats);
-      layer.set(layers.order.indexOf(index));
       opacity.set(channel.opacity);
       blendMode.set(channel.blendMode);
       curve.set(channel.easing.curve);
@@ -81,6 +80,7 @@ export function createChannelBox(
       postEffect1.set(channel.postEffects[0]);
       postEffect2.set(channel.postEffects[1]);
       postEffect3.set(channel.postEffects[2]);
+      layer.set(layers.order.indexOf(index));
 
       const selected = selection.target === "channel" && selection.channel === index;
       boxSelected.set(selected);

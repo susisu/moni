@@ -19,7 +19,6 @@ const TOGGLED_VALUE_STEP = 0.05;
 /** The parameters of a channel that the up and down keys select from. */
 const PARAMETERS = [
   "program",
-  "layer",
   "opacity",
   "blendMode",
   "easing",
@@ -27,6 +26,7 @@ const PARAMETERS = [
   "postEffect1",
   "postEffect2",
   "postEffect3",
+  "layer",
 ] as const;
 
 /** The parameters of the output that the up and down keys select from. */
@@ -144,7 +144,6 @@ export type KeyboardController = {
  *   UI channel, wrapping around
  * - Left / Right: change the selected parameter
  *   - Program: switch to the previous / next program
- *   - Layer: move down / up by one. With Option, move to the bottom / top
  *   - Opacity: lower / raise by a step. With Option, set to 0 / 1. Either stops the fade
  *   - Blend mode: switch to the previous / next mode
  *   - Easing: switch to the previous / next curve. With Option, switch to the shorter / longer
@@ -152,6 +151,7 @@ export type KeyboardController = {
  *   - Easing strength: same as the opacity
  *   - Post effect 1-3: switch the post effect in the slot to the previous / next one, through the
  *     empty slot. With Option, empty the slot
+ *   - Layer: move down / up by one. With Option, move to the bottom / top
  *   - Post effect 1-3 of the output: same as those of a channel
  *   - Opacity and blend mode of the UI channel: same as those of a channel
  */
@@ -314,15 +314,6 @@ export function startKeyboardController(
           channels.stepProgram(selection.channel, direction === "left" ? -1 : 1);
         }
         break;
-      case "layer":
-        if (!withOption) {
-          channels.moveLayerBy(selection.channel, direction === "left" ? -1 : 1);
-        } else if (direction === "right") {
-          channels.moveLayerToTop(selection.channel);
-        } else {
-          channels.moveLayerToBottom(selection.channel);
-        }
-        break;
       case "opacity":
         getToggle(opacityToggles, selection.channel).change(direction, withOption);
         break;
@@ -349,6 +340,15 @@ export function startKeyboardController(
         break;
       case "postEffect3":
         changePostEffect(2, direction, withOption);
+        break;
+      case "layer":
+        if (!withOption) {
+          channels.moveLayerBy(selection.channel, direction === "left" ? -1 : 1);
+        } else if (direction === "right") {
+          channels.moveLayerToTop(selection.channel);
+        } else {
+          channels.moveLayerToBottom(selection.channel);
+        }
         break;
       default:
         break;
