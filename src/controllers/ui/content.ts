@@ -7,8 +7,8 @@ import type { FpsMeter } from "../../fps-meter.ts";
 import type { KeyboardSelection } from "../keyboard.ts";
 import type { Box } from "./box.ts";
 import { createChannelBox } from "./channel-box.ts";
-import { createGlobalBox } from "./global-box.ts";
 import { createOutputBox } from "./output-box.ts";
+import { createSystemBox } from "./system-box.ts";
 import { createUiBox } from "./ui-box.ts";
 import { h } from "./views.ts";
 
@@ -40,7 +40,7 @@ export function createUiContent(container: HTMLElement, state: UiContentState): 
     createChannelBox(index, channel, clock, layers, selection),
   );
   const boxes: readonly Box[] = [
-    createGlobalBox(clock, fpsMeter),
+    createSystemBox(clock, fpsMeter),
     ...channelBoxes,
     createOutputBox(output, selection),
     createUiBox(ui, selection),
