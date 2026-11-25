@@ -13,8 +13,15 @@ const SHAPE_RADIUS = 90.0;
 const STROKE_WIDTH = 6.0;
 const LINE_COLOR = vec3f(0.96, 0.94, 0.9);
 const FILL_COLOR = vec3f(1.0, 0.24, 0.43);
+// The circle has the same area as the triangle.
+const CIRCLE_RADIUS_RATIO = sqrt(3.0 * sqrt(3.0) / (4.0 * PI));
 
-@group(0) @binding(0) var<uniform> t: f32;
+struct Params {
+  t: f32,
+  roundness: f32,
+}
+
+@group(0) @binding(0) var<uniform> params: Params;
 
 // Signed distance from an equilateral triangle with circumradius r, pointing up and centered at the
 // origin. It is exact only inside the triangle and near its edges, so offset outlines have sharp
@@ -24,11 +31,16 @@ fn sdTriangle(p: vec2f, r: f32) -> f32 {
   return d - r * 0.5;
 }
 
+fn sdShape(p: vec2f, r: f32) -> f32 {
+  return mix(sdTriangle(p, r), length(p) - CIRCLE_RADIUS_RATIO * r, params.roundness);
+}
+
 fn coverage(d: f32) -> f32 {
   return clamp(0.5 - d, 0.0, 1.0);
 }
 
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  let t = params.t;
   // t can round up to 8 when converted to f32.
   let current = u32(t) % 8u;
   let pulse = pow(1.0 - fract(t), 3.0);
@@ -40,10 +52,10 @@ fn coverage(d: f32) -> f32 {
     let p = rotation * (position.xy - (CENTER + RING_RADIUS * vec2f(cos(angle), sin(angle))));
     var shape: vec4f;
     if (i == current) {
-      let d = sdTriangle(p, SHAPE_RADIUS * (1.0 + 0.5 * pulse));
+      let d = sdShape(p, SHAPE_RADIUS * (1.0 + 0.5 * pulse));
       shape = vec4f(FILL_COLOR, 1.0) * coverage(d);
     } else {
-      let d = sdTriangle(p, SHAPE_RADIUS);
+      let d = sdShape(p, SHAPE_RADIUS);
       shape = vec4f(LINE_COLOR, 1.0) * coverage(abs(d) - STROKE_WIDTH / 2.0);
     }
     color = shape + color * (1.0 - shape.a);
@@ -67,14 +79,14 @@ export const triangleRing: VideoProgram = {
       vertex: { module },
       fragment: { module, targets: [{ format: target.format }] },
     });
-    const tData = new Float32Array(1);
-    const tBuffer = device.createBuffer({
-      size: tData.byteLength,
+    const paramsData = new Float32Array(2);
+    const paramsBuffer = device.createBuffer({
+      size: paramsData.byteLength,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     const bindGroup = device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: { buffer: tBuffer } }],
+      entries: [{ binding: 0, resource: { buffer: paramsBuffer } }],
     });
     const passDescriptor: GPURenderPassDescriptor = {
       colorAttachments: [
@@ -88,9 +100,10 @@ export const triangleRing: VideoProgram = {
     };
 
     return {
-      encode: (encoder, t) => {
-        tData[0] = t;
-        device.queue.writeBuffer(tBuffer, 0, tData);
+      encode: (encoder, t, macro) => {
+        paramsData[0] = t;
+        paramsData[1] = macro;
+        device.queue.writeBuffer(paramsBuffer, 0, paramsData);
         const pass = encoder.beginRenderPass(passDescriptor);
         pass.setPipeline(pipeline);
         pass.setBindGroup(0, bindGroup);
@@ -98,7 +111,7 @@ export const triangleRing: VideoProgram = {
         pass.end();
       },
       destroy: () => {
-        tBuffer.destroy();
+        paramsBuffer.destroy();
       },
     };
   },
