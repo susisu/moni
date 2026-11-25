@@ -27,7 +27,7 @@ export function createChannelRenderer(env: VideoProgramEnv, channel: Channel): C
       const { factory: program, instance } = current;
       const time = loopTime(beats, channel.start, program.loopBeats);
       const t = easeTime(time, channel.easing, program.loopBeats);
-      instance.encode(encoder, t);
+      instance.encode(encoder, t, channel.macro);
       postEffects.encode(encoder, t, channel.postEffects);
     },
   };

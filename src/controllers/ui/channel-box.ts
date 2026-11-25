@@ -34,6 +34,7 @@ export function createChannelBox(
   const curve = createText("", (value: EasingCurve) => CURVE_LABELS[value]);
   const segmentBeats = createText("", (value: SegmentBeats) => String(value));
   const strength = createBar();
+  const macro = createBar();
   const postEffect1 = createPostEffectText();
   const postEffect2 = createPostEffectText();
   const postEffect3 = createPostEffectText();
@@ -47,6 +48,7 @@ export function createChannelBox(
     blendMode: row("blend", blendMode.element),
     easing: row("ease", curve.element, "/", segmentBeats.element),
     easingStrength: row("str", strength.element),
+    macro: row("macro", macro.element),
     postEffect1: row("fx1", postEffect1.element),
     postEffect2: row("fx2", postEffect2.element),
     postEffect3: row("fx3", postEffect3.element),
@@ -56,7 +58,7 @@ export function createChannelBox(
     "ui-channel-box",
     [String(index + 1), program.element, pie.element, loopBeats.element],
     [
-      [rows.opacity, rows.blendMode, rows.easing, rows.easingStrength],
+      [rows.opacity, rows.blendMode, rows.easing, rows.easingStrength, rows.macro],
       [rows.postEffect1, rows.postEffect2, rows.postEffect3, rows.layer],
     ],
   );
@@ -77,6 +79,7 @@ export function createChannelBox(
       curve.set(channel.easing.curve);
       segmentBeats.set(channel.easing.segmentBeats);
       strength.set(channel.easing.strength);
+      macro.set(channel.macro);
       postEffect1.set(channel.postEffects[0]);
       postEffect2.set(channel.postEffects[1]);
       postEffect3.set(channel.postEffects[2]);

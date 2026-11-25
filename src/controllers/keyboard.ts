@@ -13,7 +13,7 @@ const BPM_STEP = 1;
 /** How much the period and comma keys change the BPM with Option. */
 const FINE_BPM_STEP = 0.01;
 
-/** How much the left and right keys change the opacities and the easing strength. */
+/** How much the left and right keys change the opacities, the easing strength, and the macro. */
 const TOGGLED_VALUE_STEP = 0.05;
 
 /** The parameters of a channel that the up and down keys select from. */
@@ -23,6 +23,7 @@ const PARAMETERS = [
   "blendMode",
   "easing",
   "easingStrength",
+  "macro",
   "postEffect1",
   "postEffect2",
   "postEffect3",
@@ -139,6 +140,7 @@ export type KeyboardController = {
  * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately. With Option, set it
  *   instantly
  * - A / S / D / F: same as Q / W / E / R for the easing strength
+ * - Z / X / C / V: same as Q / W / E / R for the macro
  * - P: same as Q / W / E / R for the opacity of the UI channel
  * - Up / Down: select the previous / next parameter of the selected channel, the output, or the
  *   UI channel, wrapping around
@@ -149,6 +151,7 @@ export type KeyboardController = {
  *   - Easing: switch to the previous / next curve. With Option, switch to the shorter / longer
  *     segments
  *   - Easing strength: same as the opacity
+ *   - Macro: same as the opacity
  *   - Post effect 1-3: switch the post effect in the slot to the previous / next one, through the
  *     empty slot. With Option, empty the slot
  *   - Layer: move down / up by one. With Option, move to the bottom / top
@@ -214,6 +217,12 @@ export function startKeyboardController(
     createToggle(
       () => channels.getEasingStrength(index),
       (strength) => channels.setEasingStrength(index, strength),
+    ),
+  );
+  const macroToggles: readonly Toggle[] = Array.from({ length: CHANNEL_COUNT }, (_, index) =>
+    createToggle(
+      () => channels.getMacro(index),
+      (macro) => channels.setMacro(index, macro),
     ),
   );
   const uiOpacityToggle = createToggle(ui.getOpacity, ui.setOpacity);
@@ -331,6 +340,9 @@ export function startKeyboardController(
         break;
       case "easingStrength":
         getToggle(strengthToggles, selection.channel).change(direction, withOption);
+        break;
+      case "macro":
+        getToggle(macroToggles, selection.channel).change(direction, withOption);
         break;
       case "postEffect1":
         changePostEffect(0, direction, withOption);
@@ -450,6 +462,18 @@ export function startKeyboardController(
       case "KeyF":
         handleToggleKey(strengthToggles, 3, event);
         break;
+      case "KeyZ":
+        handleToggleKey(macroToggles, 0, event);
+        break;
+      case "KeyX":
+        handleToggleKey(macroToggles, 1, event);
+        break;
+      case "KeyC":
+        handleToggleKey(macroToggles, 2, event);
+        break;
+      case "KeyV":
+        handleToggleKey(macroToggles, 3, event);
+        break;
       case "KeyP":
         if (!event.repeat) {
           uiOpacityToggle.switch(event.timeStamp, event.altKey);
@@ -501,6 +525,9 @@ export function startKeyboardController(
         toggle.update(time);
       }
       for (const toggle of strengthToggles) {
+        toggle.update(time);
+      }
+      for (const toggle of macroToggles) {
         toggle.update(time);
       }
       uiOpacityToggle.update(time);

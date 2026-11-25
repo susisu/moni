@@ -19,8 +19,8 @@ export type VideoProgramEnv = {
 export type VideoProgramInstance = {
   /**
    * Encodes commands that draw the frame at `t`, the time in beats from the start of the loop,
-   * which is in [0, loopBeats).
+   * which is in [0, loopBeats). `macro` is a value in [0, 1] that the program uses in its own way.
    */
-  readonly encode: (encoder: GPUCommandEncoder, t: number) => void;
+  readonly encode: (encoder: GPUCommandEncoder, t: number, macro: number) => void;
   readonly destroy: () => void;
 };

@@ -35,6 +35,7 @@ const createState = (): CoreState => ({
       opacity: 0.4,
       blendMode: "add",
       easing: { curve: "out", strength: 0.7, segmentBeats: 2 },
+      macro: 0,
       postEffects: [undefined, secondPostEffect, firstPostEffect],
     },
     createChannel(firstProgram, 1),

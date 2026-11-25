@@ -19,6 +19,8 @@ export type Channel = {
   opacity: number;
   blendMode: BlendMode;
   easing: Easing;
+  /** A value in [0, 1] that the program uses in its own way. */
+  macro: number;
   /** The post effects applied in order, one for each slot. `undefined` for an empty slot. */
   postEffects: Array<PostEffect | undefined>;
 };
@@ -30,6 +32,7 @@ export function createChannel(program: VideoProgram, opacity: number): Channel {
     opacity,
     blendMode: "normal",
     easing: createEasing(),
+    macro: 0,
     postEffects: Array.from({ length: POST_EFFECT_SLOT_COUNT }, () => undefined),
   };
 }
@@ -161,6 +164,8 @@ export type ChannelControls = {
    * shortest or the longest.
    */
   readonly stepSegmentBeats: (index: number, step: number) => void;
+  readonly getMacro: (index: number) => number;
+  readonly setMacro: (index: number, macro: number) => void;
   /**
    * Switches the post effect in the slot to the one `step` positions after in the post effects,
    * wrapping around through the empty slot.
@@ -222,6 +227,10 @@ export function createChannelControls(
     stepSegmentBeats: (index, step) => {
       const { easing } = getChannel(index);
       easing.segmentBeats = stepSegmentBeats(easing.segmentBeats, step);
+    },
+    getMacro: (index) => getChannel(index).macro,
+    setMacro: (index, macro) => {
+      getChannel(index).macro = Math.min(Math.max(macro, 0), 1);
     },
     stepPostEffect: (index, slot, step) => {
       checkPostEffectSlot(slot);
