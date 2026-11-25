@@ -134,8 +134,8 @@ export type KeyboardController = {
  * - Slash: halve the BPM. With Option, double it. Does nothing if the result is out of range
  * - 1-4: select a channel
  * - Option + 1-4: restart a channel
- * - 0: select the output
- * - Option + 0: select the UI channel
+ * - 9: select the output
+ * - 0: select the UI channel
  * - Esc: deselect
  * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately. With Option, set it
  *   instantly
@@ -432,8 +432,11 @@ export function startKeyboardController(
       case "Digit4":
         handleChannelKey(3, event);
         break;
+      case "Digit9":
+        selection.target = "output";
+        break;
       case "Digit0":
-        selection.target = event.altKey ? "ui" : "output";
+        selection.target = "ui";
         break;
       case "Escape":
         selection.target = "none";
