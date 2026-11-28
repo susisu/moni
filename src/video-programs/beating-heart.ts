@@ -1,9 +1,7 @@
-import { FULLSCREEN_VERTEX_WGSL } from "../gpu.ts";
 import type { VideoProgram } from "../video-program.ts";
+import { fullscreenShaderProgram } from "./fullscreen-shader.ts";
 
 const BEATING_HEART_WGSL = /* wgsl */ `
-${FULLSCREEN_VERTEX_WGSL}
-
 const CENTER = vec2f(960.0, 540.0);
 // The heart is about 1.1 times as tall as SIZE.
 const SIZE = 240.0;
@@ -82,51 +80,9 @@ fn swell(u: f32) -> f32 {
  * A heart at the center of the screen that swells twice on each beat. With a positive macro, the
  * outline of the heart spreads out and fades on each beat, more strongly as the macro gets larger.
  */
-export const beatingHeart: VideoProgram = {
+export const beatingHeart: VideoProgram = fullscreenShaderProgram({
   id: "beating-heart",
   name: "beatingHeart",
   loopBeats: 8,
-  create: async ({ device, target }) => {
-    const module = device.createShaderModule({ code: BEATING_HEART_WGSL });
-    const pipeline = await device.createRenderPipelineAsync({
-      layout: "auto",
-      vertex: { module },
-      fragment: { module, targets: [{ format: target.format }] },
-    });
-    const paramsData = new Float32Array(2);
-    const paramsBuffer = device.createBuffer({
-      size: paramsData.byteLength,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    });
-    const bindGroup = device.createBindGroup({
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: { buffer: paramsBuffer } }],
-    });
-    const passDescriptor: GPURenderPassDescriptor = {
-      colorAttachments: [
-        {
-          view: target.createView(),
-          clearValue: [0, 0, 0, 0],
-          loadOp: "clear",
-          storeOp: "store",
-        },
-      ],
-    };
-
-    return {
-      encode: (encoder, t, macro) => {
-        paramsData[0] = t;
-        paramsData[1] = macro;
-        device.queue.writeBuffer(paramsBuffer, 0, paramsData);
-        const pass = encoder.beginRenderPass(passDescriptor);
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, bindGroup);
-        pass.draw(3);
-        pass.end();
-      },
-      destroy: () => {
-        paramsBuffer.destroy();
-      },
-    };
-  },
-};
+  fragmentWgsl: BEATING_HEART_WGSL,
+});
