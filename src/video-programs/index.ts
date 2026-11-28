@@ -2,6 +2,7 @@ import type { VideoProgram } from "../video-program.ts";
 import { beatingHeart } from "./beating-heart.ts";
 import { helloWorld } from "./hello-world.ts";
 import { pulsingFrame } from "./pulsing-frame.ts";
+import { ripples } from "./ripples.ts";
 import { scopeWave } from "./scope-wave.ts";
 import { tileWave } from "./tile-wave.ts";
 import { triangleRing } from "./triangle-ring.ts";
@@ -14,4 +15,5 @@ export const videoPrograms: readonly VideoProgram[] = [
   beatingHeart,
   scopeWave,
   pulsingFrame,
+  ripples,
 ];
