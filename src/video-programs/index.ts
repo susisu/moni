@@ -1,7 +1,13 @@
 import type { VideoProgram } from "../video-program.ts";
+import { beatingHeart } from "./beating-heart.ts";
 import { helloWorld } from "./hello-world.ts";
 import { tileWave } from "./tile-wave.ts";
 import { triangleRing } from "./triangle-ring.ts";
 
 /** The video programs that a channel switches between, in order. */
-export const videoPrograms: readonly VideoProgram[] = [triangleRing, tileWave, helloWorld];
+export const videoPrograms: readonly VideoProgram[] = [
+  triangleRing,
+  tileWave,
+  helloWorld,
+  beatingHeart,
+];
