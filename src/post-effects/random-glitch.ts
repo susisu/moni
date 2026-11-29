@@ -41,7 +41,7 @@ struct Params {
   if (random(seed) < chance) {
     let bands = 1u + min(u32(random(seed + 1u) * f32(MAX_BANDS)), MAX_BANDS - 1u);
     for (var i = 0u; i < bands; i++) {
-      let bandSeed = seed + 2u + i * 5u;
+      let bandSeed = seed + 2u + i * 6u;
       let height = mix(MIN_BAND_HEIGHT, MAX_BAND_HEIGHT, random(bandSeed));
       let top = random(bandSeed + 1u) * (size.y - height);
       if (position.y >= top && position.y < top + height) {
