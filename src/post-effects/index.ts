@@ -1,5 +1,6 @@
 import type { PostEffect } from "../post-effect.ts";
 import { beatGlitch } from "./beat-glitch.ts";
+import { beatZoom } from "./beat-zoom.ts";
 import { crt } from "./crt.ts";
 import { invert } from "./invert.ts";
 import { kaleidoscope } from "./kaleidoscope.ts";
@@ -20,4 +21,5 @@ export const postEffects: readonly PostEffect[] = [
   mirror,
   kaleidoscope,
   tile,
+  beatZoom,
 ];
