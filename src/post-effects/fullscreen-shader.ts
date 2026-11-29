@@ -16,7 +16,7 @@ export type FullscreenShaderPostEffectOptions = {
    * - binding 2: the sampler for the source texture.
    */
   readonly fragmentWgsl: string;
-  readonly sampler?: GPUSamplerDescriptor;
+  readonly sampler: GPUSamplerDescriptor;
 };
 
 /** Makes a post effect that draws the whole target with a single fragment shader. */
