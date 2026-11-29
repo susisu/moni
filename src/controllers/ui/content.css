@@ -45,7 +45,8 @@
 }
 
 .ui-channel-box .ui-body {
-  grid-template-columns: 3fr 2fr;
+  /* The first column is just wide enough for the longest blend mode. */
+  grid-template-columns: calc(16ch + 8px) 1fr;
 }
 
 .ui-column {
