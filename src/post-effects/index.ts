@@ -6,6 +6,7 @@ import { kaleidoscope } from "./kaleidoscope.ts";
 import { mirror } from "./mirror.ts";
 import { randomGlitch } from "./random-glitch.ts";
 import { signalNoise } from "./signal-noise.ts";
+import { tile } from "./tile.ts";
 import { wave } from "./wave.ts";
 
 /** The post effects that a slot of a channel or the output switches between, in order. */
@@ -18,4 +19,5 @@ export const postEffects: readonly PostEffect[] = [
   invert,
   mirror,
   kaleidoscope,
+  tile,
 ];
