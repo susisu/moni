@@ -28,7 +28,11 @@ describe("createOutputControls", () => {
     const output = createOutput();
     const controls = createOutputControls(output, postEffects);
     controls.stepPostEffect(1, 2);
-    expect(output.postEffects).toStrictEqual([undefined, second, undefined]);
+    expect(output.postEffectSlots).toStrictEqual([
+      { postEffect: undefined },
+      { postEffect: second },
+      { postEffect: undefined },
+    ]);
   });
 
   it("empties the slot", () => {
@@ -36,7 +40,11 @@ describe("createOutputControls", () => {
     const controls = createOutputControls(output, postEffects);
     controls.stepPostEffect(1, 1);
     controls.emptyPostEffectSlot(1);
-    expect(output.postEffects).toStrictEqual([undefined, undefined, undefined]);
+    expect(output.postEffectSlots).toStrictEqual([
+      { postEffect: undefined },
+      { postEffect: undefined },
+      { postEffect: undefined },
+    ]);
   });
 
   it("throws when there is no such slot", () => {

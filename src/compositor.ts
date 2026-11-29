@@ -310,7 +310,7 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
       compositePass.draw(3);
       compositePass.end();
 
-      postEffects.encode(encoder, outputTime(beats), output.postEffects);
+      postEffects.encode(encoder, outputTime(beats), output.postEffectSlots);
 
       uiF32[0] = ui.opacity;
       uiU32[1] = BLEND_MODE_IDS[ui.blendMode];

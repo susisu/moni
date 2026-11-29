@@ -11,6 +11,11 @@ export const BLEND_MODES = ["normal", "add", "multiply", "screen", "difference"]
 
 export type BlendMode = (typeof BLEND_MODES)[number];
 
+export type PostEffectSlot = {
+  /** `undefined` if the slot is empty. */
+  postEffect: PostEffect | undefined;
+};
+
 export type Channel = {
   /** The beat at which the loop of the program starts. */
   start: number;
@@ -21,9 +26,13 @@ export type Channel = {
   easing: Easing;
   /** A value in [0, 1] that the program uses in its own way. */
   macro: number;
-  /** The post effects applied in order, one for each slot. `undefined` for an empty slot. */
-  postEffects: Array<PostEffect | undefined>;
+  /** The slots of the post effects, which are applied in order. */
+  postEffectSlots: readonly PostEffectSlot[];
 };
+
+export function createPostEffectSlots(): readonly PostEffectSlot[] {
+  return Array.from({ length: POST_EFFECT_SLOT_COUNT }, () => ({ postEffect: undefined }));
+}
 
 export function createChannel(program: VideoProgram, opacity: number): Channel {
   return {
@@ -33,7 +42,7 @@ export function createChannel(program: VideoProgram, opacity: number): Channel {
     blendMode: "normal",
     easing: createEasing(),
     macro: 0,
-    postEffects: Array.from({ length: POST_EFFECT_SLOT_COUNT }, () => undefined),
+    postEffectSlots: createPostEffectSlots(),
   };
 }
 
@@ -95,11 +104,12 @@ export function stepPostEffect(
   return stepped;
 }
 
-/** Throws if `slot` is not the index of a post effect slot. */
-export function checkPostEffectSlot(slot: number): void {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= POST_EFFECT_SLOT_COUNT) {
-    throw new RangeError(`No post effect slot at index ${slot}`);
+export function getPostEffectSlot(slots: readonly PostEffectSlot[], index: number): PostEffectSlot {
+  const slot = slots[index];
+  if (slot === undefined) {
+    throw new RangeError(`No post effect slot at index ${index}`);
   }
+  return slot;
 }
 
 /** Returns the blend mode `step` positions after `mode` in `BLEND_MODES`, wrapping around. */
@@ -232,14 +242,12 @@ export function createChannelControls(
     setMacro: (index, macro) => {
       getChannel(index).macro = Math.min(Math.max(macro, 0), 1);
     },
-    stepPostEffect: (index, slot, step) => {
-      checkPostEffectSlot(slot);
-      const channel = getChannel(index);
-      channel.postEffects[slot] = stepPostEffect(postEffects, channel.postEffects[slot], step);
+    stepPostEffect: (index, slotIndex, step) => {
+      const slot = getPostEffectSlot(getChannel(index).postEffectSlots, slotIndex);
+      slot.postEffect = stepPostEffect(postEffects, slot.postEffect, step);
     },
-    emptyPostEffectSlot: (index, slot) => {
-      checkPostEffectSlot(slot);
-      getChannel(index).postEffects[slot] = undefined;
+    emptyPostEffectSlot: (index, slotIndex) => {
+      getPostEffectSlot(getChannel(index).postEffectSlots, slotIndex).postEffect = undefined;
     },
   };
 }

@@ -25,9 +25,9 @@ export function createOutputBox(output: Readonly<Output>, selection: KeyboardSel
   return {
     element,
     update: () => {
-      postEffect1.set(output.postEffects[0]);
-      postEffect2.set(output.postEffects[1]);
-      postEffect3.set(output.postEffects[2]);
+      postEffect1.set(output.postEffectSlots[0]?.postEffect);
+      postEffect2.set(output.postEffectSlots[1]?.postEffect);
+      postEffect3.set(output.postEffectSlots[2]?.postEffect);
 
       const selected = selection.target === "output";
       boxSelected.set(selected);

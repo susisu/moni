@@ -1,16 +1,19 @@
 import type { PostEffect } from "../post-effect.ts";
-import { checkPostEffectSlot, POST_EFFECT_SLOT_COUNT, stepPostEffect } from "./channel.ts";
+import {
+  createPostEffectSlots,
+  getPostEffectSlot,
+  type PostEffectSlot,
+  stepPostEffect,
+} from "./channel.ts";
 
 /** The final output, into which the channels are composited. */
 export type Output = {
-  /** The post effects applied in order, one for each slot. `undefined` for an empty slot. */
-  postEffects: Array<PostEffect | undefined>;
+  /** The slots of the post effects, which are applied in order. */
+  postEffectSlots: readonly PostEffectSlot[];
 };
 
 export function createOutput(): Output {
-  return {
-    postEffects: Array.from({ length: POST_EFFECT_SLOT_COUNT }, () => undefined),
-  };
+  return { postEffectSlots: createPostEffectSlots() };
 }
 
 /**
@@ -36,15 +39,12 @@ export function createOutputControls(
   postEffects: readonly PostEffect[],
 ): OutputControls {
   return {
-    stepPostEffect: (slot, step) => {
-      checkPostEffectSlot(slot);
-      // oxlint-disable-next-line no-param-reassign
-      output.postEffects[slot] = stepPostEffect(postEffects, output.postEffects[slot], step);
+    stepPostEffect: (slotIndex, step) => {
+      const slot = getPostEffectSlot(output.postEffectSlots, slotIndex);
+      slot.postEffect = stepPostEffect(postEffects, slot.postEffect, step);
     },
-    emptyPostEffectSlot: (slot) => {
-      checkPostEffectSlot(slot);
-      // oxlint-disable-next-line no-param-reassign
-      output.postEffects[slot] = undefined;
+    emptyPostEffectSlot: (slotIndex) => {
+      getPostEffectSlot(output.postEffectSlots, slotIndex).postEffect = undefined;
     },
   };
 }

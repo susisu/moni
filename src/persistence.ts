@@ -7,6 +7,7 @@ import {
   createLayers,
   POST_EFFECT_SLOT_COUNT,
   type BlendMode,
+  type PostEffectSlot,
 } from "./core/channel.ts";
 import { createClock, MAX_BPM, MIN_BPM } from "./core/clock.ts";
 import {
@@ -74,11 +75,11 @@ function libraryItemSchema<T extends { readonly id: string }>(
 /** Accepts the ids of the post effects in the slots, with `null` for an empty slot. */
 function postEffectSlotsSchema(
   postEffects: readonly PostEffect[],
-): v.GenericSchema<Array<string | null>, Array<PostEffect | undefined>> {
+): v.GenericSchema<Array<string | null>, PostEffectSlot[]> {
   return v.pipe(
     v.array(v.nullable(libraryItemSchema(postEffects))),
     v.length(POST_EFFECT_SLOT_COUNT),
-    v.transform((slots) => slots.map((slot) => slot ?? undefined)),
+    v.transform((slots) => slots.map((slot) => ({ postEffect: slot ?? undefined }))),
   );
 }
 
@@ -137,17 +138,17 @@ function savedStateSchema(
         blendMode: channel.blendMode,
         easing: channel.easing,
         macro: channel.macro,
-        postEffects: channel.postEffects,
+        postEffectSlots: channel.postEffects,
       })),
       layers: { ...createLayers(CHANNEL_COUNT), order: saved.layers },
-      output: { ...createOutput(), postEffects: saved.output.postEffects },
+      output: { ...createOutput(), postEffectSlots: saved.output.postEffects },
       ui: { ...createUiChannel(), opacity: saved.ui.opacity, blendMode: saved.ui.blendMode },
     })),
   );
 }
 
-function postEffectIds(postEffects: ReadonlyArray<PostEffect | undefined>): Array<string | null> {
-  return postEffects.map((postEffect) => postEffect?.id ?? null);
+function postEffectIds(slots: readonly PostEffectSlot[]): Array<string | null> {
+  return slots.map((slot) => slot.postEffect?.id ?? null);
 }
 
 export function toSavedState(state: CoreState): SavedState {
@@ -165,10 +166,10 @@ export function toSavedState(state: CoreState): SavedState {
         segmentBeats: channel.easing.segmentBeats,
       },
       macro: channel.macro,
-      postEffects: postEffectIds(channel.postEffects),
+      postEffects: postEffectIds(channel.postEffectSlots),
     })),
     layers: [...layers.order],
-    output: { postEffects: postEffectIds(output.postEffects) },
+    output: { postEffects: postEffectIds(output.postEffectSlots) },
     ui: { opacity: ui.opacity, blendMode: ui.blendMode },
   };
 }

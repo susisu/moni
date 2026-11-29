@@ -36,14 +36,24 @@ const createState = (): CoreState => ({
       blendMode: "add",
       easing: { curve: "out", strength: 0.7, segmentBeats: 2 },
       macro: 0.6,
-      postEffects: [undefined, secondPostEffect, firstPostEffect],
+      postEffectSlots: [
+        { postEffect: undefined },
+        { postEffect: secondPostEffect },
+        { postEffect: firstPostEffect },
+      ],
     },
     createChannel(firstProgram, 1),
     createChannel(firstProgram, 0),
     createChannel(firstProgram, 0),
   ],
   layers: { order: [2, 0, 3, 1] },
-  output: { postEffects: [firstPostEffect, undefined, undefined] },
+  output: {
+    postEffectSlots: [
+      { postEffect: firstPostEffect },
+      { postEffect: undefined },
+      { postEffect: undefined },
+    ],
+  },
   ui: { opacity: 0.5, blendMode: "difference" },
 });
 
@@ -66,11 +76,8 @@ describe("restoreState", () => {
       channels: state.channels.map((channel) => ({ ...channel, start: 0 })),
     });
     expect(restored.channels[0]?.program).toBe(secondProgram);
-    expect(restored.channels[0]?.postEffects).toStrictEqual([
-      undefined,
-      secondPostEffect,
-      firstPostEffect,
-    ]);
+    expect(restored.channels[0]?.postEffectSlots[1]?.postEffect).toBe(secondPostEffect);
+    expect(restored.channels[0]?.postEffectSlots[2]?.postEffect).toBe(firstPostEffect);
   });
 
   const saved = toSavedState(createState());

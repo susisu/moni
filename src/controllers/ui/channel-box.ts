@@ -80,9 +80,9 @@ export function createChannelBox(
       segmentBeats.set(channel.easing.segmentBeats);
       strength.set(channel.easing.strength);
       macro.set(channel.macro);
-      postEffect1.set(channel.postEffects[0]);
-      postEffect2.set(channel.postEffects[1]);
-      postEffect3.set(channel.postEffects[2]);
+      postEffect1.set(channel.postEffectSlots[0]?.postEffect);
+      postEffect2.set(channel.postEffectSlots[1]?.postEffect);
+      postEffect3.set(channel.postEffectSlots[2]?.postEffect);
       layer.set(layers.order.indexOf(index));
 
       const selected = selection.target === "channel" && selection.channel === index;

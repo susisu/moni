@@ -1,15 +1,16 @@
+import type { PostEffectSlot } from "./core/channel.ts";
 import { createInstanceSync } from "./instance-sync.ts";
 import type { PostEffect, PostEffectEnv } from "./post-effect.ts";
 
 export type PostEffectChain = {
   /**
    * Encodes commands that apply the post effects in the slots to the target in order, at `t`, the
-   * time in beats. `postEffects` has the post effect of each slot, or `undefined` for an empty slot.
+   * time in beats.
    */
   readonly encode: (
     encoder: GPUCommandEncoder,
     t: number,
-    postEffects: ReadonlyArray<PostEffect | undefined>,
+    postEffectSlots: ReadonlyArray<Readonly<PostEffectSlot>>,
   ) => void;
 };
 
@@ -43,11 +44,11 @@ export function createPostEffectChain(
   const copySize: GPUExtent3DStrict = [target.width, target.height];
 
   return {
-    encode: (encoder, t, postEffects) => {
+    encode: (encoder, t, postEffectSlots) => {
       let source = target;
       let destination = scratch;
       for (const { index, instances } of slots) {
-        const postEffect = instances.sync(postEffects[index]);
+        const postEffect = instances.sync(postEffectSlots[index]?.postEffect);
         if (postEffect !== undefined) {
           postEffect.instance.encode(encoder, t, source, destination);
           const drawn = destination;
