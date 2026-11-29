@@ -32,6 +32,7 @@ export type OutputControls = {
    */
   readonly stepPostEffect: (slot: number, step: number) => void;
   readonly emptyPostEffectSlot: (slot: number) => void;
+  readonly togglePostEffectSlot: (slot: number) => void;
 };
 
 export function createOutputControls(
@@ -45,6 +46,10 @@ export function createOutputControls(
     },
     emptyPostEffectSlot: (slotIndex) => {
       getPostEffectSlot(output.postEffectSlots, slotIndex).postEffect = undefined;
+    },
+    togglePostEffectSlot: (slotIndex) => {
+      const slot = getPostEffectSlot(output.postEffectSlots, slotIndex);
+      slot.enabled = !slot.enabled;
     },
   };
 }

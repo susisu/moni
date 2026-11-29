@@ -29,9 +29,9 @@ describe("createOutputControls", () => {
     const controls = createOutputControls(output, postEffects);
     controls.stepPostEffect(1, 2);
     expect(output.postEffectSlots).toStrictEqual([
-      { postEffect: undefined },
-      { postEffect: second },
-      { postEffect: undefined },
+      { postEffect: undefined, enabled: false },
+      { postEffect: second, enabled: false },
+      { postEffect: undefined, enabled: false },
     ]);
   });
 
@@ -41,15 +41,35 @@ describe("createOutputControls", () => {
     controls.stepPostEffect(1, 1);
     controls.emptyPostEffectSlot(1);
     expect(output.postEffectSlots).toStrictEqual([
-      { postEffect: undefined },
-      { postEffect: undefined },
-      { postEffect: undefined },
+      { postEffect: undefined, enabled: false },
+      { postEffect: undefined, enabled: false },
+      { postEffect: undefined, enabled: false },
     ]);
+  });
+
+  it("enables and disables the slot", () => {
+    const output = createOutput();
+    const controls = createOutputControls(output, postEffects);
+    controls.togglePostEffectSlot(1);
+    expect(output.postEffectSlots.map((slot) => slot.enabled)).toStrictEqual([false, true, false]);
+    controls.togglePostEffectSlot(1);
+    expect(output.postEffectSlots.map((slot) => slot.enabled)).toStrictEqual([false, false, false]);
+  });
+
+  it("keeps the slot enabled when the post effect is switched or emptied", () => {
+    const output = createOutput();
+    const controls = createOutputControls(output, postEffects);
+    controls.togglePostEffectSlot(1);
+    controls.stepPostEffect(1, 1);
+    expect(output.postEffectSlots[1]).toStrictEqual({ postEffect: first, enabled: true });
+    controls.emptyPostEffectSlot(1);
+    expect(output.postEffectSlots[1]).toStrictEqual({ postEffect: undefined, enabled: true });
   });
 
   it("throws when there is no such slot", () => {
     const controls = createOutputControls(createOutput(), postEffects);
     expect(() => controls.stepPostEffect(3, 1)).toThrow(RangeError);
     expect(() => controls.emptyPostEffectSlot(-1)).toThrow(RangeError);
+    expect(() => controls.togglePostEffectSlot(3)).toThrow(RangeError);
   });
 });

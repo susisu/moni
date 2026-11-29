@@ -26,6 +26,12 @@ const STORAGE_KEY = "moni.state";
 
 const SAVE_INTERVAL_MS = 1000;
 
+type SavedPostEffectSlot = {
+  /** The id of the post effect. `null` if the slot is empty. */
+  readonly postEffect: string | null;
+  readonly enabled: boolean;
+};
+
 /** The state written to the storage as JSON. */
 export type SavedState = {
   readonly version: 1;
@@ -41,13 +47,11 @@ export type SavedState = {
       readonly segmentBeats: SegmentBeats;
     };
     readonly macro: number;
-    /** The ids of the post effects in the slots. `null` for an empty slot. */
-    readonly postEffects: ReadonlyArray<string | null>;
+    readonly postEffectSlots: readonly SavedPostEffectSlot[];
   }>;
   readonly layers: readonly number[];
   readonly output: {
-    /** The ids of the post effects in the slots. `null` for an empty slot. */
-    readonly postEffects: ReadonlyArray<string | null>;
+    readonly postEffectSlots: readonly SavedPostEffectSlot[];
   };
   readonly ui: {
     readonly opacity: number;
@@ -72,14 +76,20 @@ function libraryItemSchema<T extends { readonly id: string }>(
   );
 }
 
-/** Accepts the ids of the post effects in the slots, with `null` for an empty slot. */
 function postEffectSlotsSchema(
   postEffects: readonly PostEffect[],
-): v.GenericSchema<Array<string | null>, PostEffectSlot[]> {
+): v.GenericSchema<SavedPostEffectSlot[], PostEffectSlot[]> {
   return v.pipe(
-    v.array(v.nullable(libraryItemSchema(postEffects))),
+    v.array(
+      v.object({
+        postEffect: v.nullable(libraryItemSchema(postEffects)),
+        enabled: v.boolean(),
+      }),
+    ),
     v.length(POST_EFFECT_SLOT_COUNT),
-    v.transform((slots) => slots.map((slot) => ({ postEffect: slot ?? undefined }))),
+    v.transform((slots) =>
+      slots.map(({ postEffect, enabled }) => ({ postEffect: postEffect ?? undefined, enabled })),
+    ),
   );
 }
 
@@ -114,7 +124,7 @@ function savedStateSchema(
               segmentBeats: v.picklist(SEGMENT_BEATS),
             }),
             macro: unitIntervalSchema,
-            postEffects: postEffectSlotsSchema(postEffects),
+            postEffectSlots: postEffectSlotsSchema(postEffects),
           }),
         ),
         v.length(CHANNEL_COUNT),
@@ -124,7 +134,7 @@ function savedStateSchema(
         v.check((order) => isLayerOrder(order), "Not an order of the indices of the channels"),
       ),
       output: v.object({
-        postEffects: postEffectSlotsSchema(postEffects),
+        postEffectSlots: postEffectSlotsSchema(postEffects),
       }),
       ui: v.object({
         opacity: unitIntervalSchema,
@@ -138,17 +148,17 @@ function savedStateSchema(
         blendMode: channel.blendMode,
         easing: channel.easing,
         macro: channel.macro,
-        postEffectSlots: channel.postEffects,
+        postEffectSlots: channel.postEffectSlots,
       })),
       layers: { ...createLayers(CHANNEL_COUNT), order: saved.layers },
-      output: { ...createOutput(), postEffectSlots: saved.output.postEffects },
+      output: { ...createOutput(), postEffectSlots: saved.output.postEffectSlots },
       ui: { ...createUiChannel(), opacity: saved.ui.opacity, blendMode: saved.ui.blendMode },
     })),
   );
 }
 
-function postEffectIds(slots: readonly PostEffectSlot[]): Array<string | null> {
-  return slots.map((slot) => slot.postEffect?.id ?? null);
+function toSavedPostEffectSlots(slots: readonly PostEffectSlot[]): SavedPostEffectSlot[] {
+  return slots.map(({ postEffect, enabled }) => ({ postEffect: postEffect?.id ?? null, enabled }));
 }
 
 export function toSavedState(state: CoreState): SavedState {
@@ -166,10 +176,10 @@ export function toSavedState(state: CoreState): SavedState {
         segmentBeats: channel.easing.segmentBeats,
       },
       macro: channel.macro,
-      postEffects: postEffectIds(channel.postEffectSlots),
+      postEffectSlots: toSavedPostEffectSlots(channel.postEffectSlots),
     })),
     layers: [...layers.order],
-    output: { postEffects: postEffectIds(output.postEffectSlots) },
+    output: { postEffectSlots: toSavedPostEffectSlots(output.postEffectSlots) },
     ui: { opacity: ui.opacity, blendMode: ui.blendMode },
   };
 }

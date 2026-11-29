@@ -37,9 +37,9 @@ const createState = (): CoreState => ({
       easing: { curve: "out", strength: 0.7, segmentBeats: 2 },
       macro: 0.6,
       postEffectSlots: [
-        { postEffect: undefined },
-        { postEffect: secondPostEffect },
-        { postEffect: firstPostEffect },
+        { postEffect: undefined, enabled: true },
+        { postEffect: secondPostEffect, enabled: false },
+        { postEffect: firstPostEffect, enabled: true },
       ],
     },
     createChannel(firstProgram, 1),
@@ -49,9 +49,9 @@ const createState = (): CoreState => ({
   layers: { order: [2, 0, 3, 1] },
   output: {
     postEffectSlots: [
-      { postEffect: firstPostEffect },
-      { postEffect: undefined },
-      { postEffect: undefined },
+      { postEffect: firstPostEffect, enabled: true },
+      { postEffect: undefined, enabled: false },
+      { postEffect: undefined, enabled: false },
     ],
   },
   ui: { opacity: 0.5, blendMode: "difference" },
@@ -61,8 +61,16 @@ describe("toSavedState", () => {
   it("writes the programs and the post effects as their ids", () => {
     const saved = toSavedState(createState());
     expect(saved.channels[0]?.program).toBe("second");
-    expect(saved.channels[0]?.postEffects).toStrictEqual([null, "second", "first"]);
-    expect(saved.output.postEffects).toStrictEqual(["first", null, null]);
+    expect(saved.channels[0]?.postEffectSlots).toStrictEqual([
+      { postEffect: null, enabled: true },
+      { postEffect: "second", enabled: false },
+      { postEffect: "first", enabled: true },
+    ]);
+    expect(saved.output.postEffectSlots).toStrictEqual([
+      { postEffect: "first", enabled: true },
+      { postEffect: null, enabled: false },
+      { postEffect: null, enabled: false },
+    ]);
   });
 });
 
@@ -88,6 +96,8 @@ describe("restoreState", () => {
     ),
   });
 
+  const emptySlot = { postEffect: null, enabled: false };
+
   it.each<[string, unknown]>([
     ["data that is not an object", "state"],
     ["a different version", { ...saved, version: 2 }],
@@ -101,8 +111,20 @@ describe("restoreState", () => {
       "an unknown length of the easing segments",
       withFirstChannel({ easing: { curve: "inOut", strength: 0, segmentBeats: 3 } }),
     ],
-    ["an unknown post effect", withFirstChannel({ postEffects: [null, "unknown", null] })],
-    ["a wrong number of post effect slots", { ...saved, output: { postEffects: [null, null] } }],
+    [
+      "an unknown post effect",
+      withFirstChannel({
+        postEffectSlots: [emptySlot, { postEffect: "unknown", enabled: false }, emptySlot],
+      }),
+    ],
+    [
+      "a post effect slot that is neither enabled nor disabled",
+      withFirstChannel({ postEffectSlots: [emptySlot, { postEffect: null }, emptySlot] }),
+    ],
+    [
+      "a wrong number of post effect slots",
+      { ...saved, output: { postEffectSlots: [emptySlot, emptySlot] } },
+    ],
     ["layers that are not an order of the channels", { ...saved, layers: [0, 1, 1, 2] }],
   ])("throws for %s", (_, data) => {
     expect(() => restoreState(data, programs, postEffects)).toThrow(v.ValiError);

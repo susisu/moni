@@ -14,6 +14,7 @@ export type BlendMode = (typeof BLEND_MODES)[number];
 export type PostEffectSlot = {
   /** `undefined` if the slot is empty. */
   postEffect: PostEffect | undefined;
+  enabled: boolean;
 };
 
 export type Channel = {
@@ -31,7 +32,10 @@ export type Channel = {
 };
 
 export function createPostEffectSlots(): readonly PostEffectSlot[] {
-  return Array.from({ length: POST_EFFECT_SLOT_COUNT }, () => ({ postEffect: undefined }));
+  return Array.from({ length: POST_EFFECT_SLOT_COUNT }, () => ({
+    postEffect: undefined,
+    enabled: false,
+  }));
 }
 
 export function createChannel(program: VideoProgram, opacity: number): Channel {
@@ -182,6 +186,7 @@ export type ChannelControls = {
    */
   readonly stepPostEffect: (index: number, slot: number, step: number) => void;
   readonly emptyPostEffectSlot: (index: number, slot: number) => void;
+  readonly togglePostEffectSlot: (index: number, slot: number) => void;
 };
 
 export function createChannelControls(
@@ -248,6 +253,10 @@ export function createChannelControls(
     },
     emptyPostEffectSlot: (index, slotIndex) => {
       getPostEffectSlot(getChannel(index).postEffectSlots, slotIndex).postEffect = undefined;
+    },
+    togglePostEffectSlot: (index, slotIndex) => {
+      const slot = getPostEffectSlot(getChannel(index).postEffectSlots, slotIndex);
+      slot.enabled = !slot.enabled;
     },
   };
 }

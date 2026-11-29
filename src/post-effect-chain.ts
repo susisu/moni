@@ -4,8 +4,8 @@ import type { PostEffect, PostEffectEnv } from "./post-effect.ts";
 
 export type PostEffectChain = {
   /**
-   * Encodes commands that apply the post effects in the slots to the target in order, at `t`, the
-   * time in beats.
+   * Encodes commands that apply the post effects in the enabled slots to the target in order, at
+   * `t`, the time in beats.
    */
   readonly encode: (
     encoder: GPUCommandEncoder,
@@ -48,8 +48,10 @@ export function createPostEffectChain(
       let source = target;
       let destination = scratch;
       for (const { index, instances } of slots) {
-        const postEffect = instances.sync(postEffectSlots[index]?.postEffect);
-        if (postEffect !== undefined) {
+        const slot = postEffectSlots[index];
+        // Synced even while the slot is disabled, so that enabling it takes effect immediately.
+        const postEffect = instances.sync(slot?.postEffect);
+        if (postEffect !== undefined && slot?.enabled === true) {
           postEffect.instance.encode(encoder, t, source, destination);
           const drawn = destination;
           destination = source;

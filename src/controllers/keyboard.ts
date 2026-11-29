@@ -56,6 +56,27 @@ type Selection = {
 /** What is selected with the keyboard. */
 export type KeyboardSelection = Readonly<Selection>;
 
+function postEffectSlotIndex(parameter: ChannelParameter | OutputParameter): number | undefined {
+  switch (parameter) {
+    case "postEffect1":
+      return 0;
+    case "postEffect2":
+      return 1;
+    case "postEffect3":
+      return 2;
+    case "program":
+    case "opacity":
+    case "blendMode":
+    case "easing":
+    case "easingStrength":
+    case "macro":
+    case "layer":
+      return undefined;
+    default:
+      throw new Error(`Unknown parameter: ${String(parameter satisfies never)}`);
+  }
+}
+
 /** Returns the item `step` positions after `item` in `items`, wrapping around. */
 function stepAround<T>(items: readonly T[], item: T, step: number): T {
   const count = items.length;
@@ -157,6 +178,7 @@ export type KeyboardController = {
  *   - Layer: move down / up by one. With Option, move to the bottom / top
  *   - Post effect 1-3 of the output: same as those of a channel
  *   - Opacity and blend mode of the UI channel: same as those of a channel
+ * - Enter: enable / disable the selected post effect slot of a channel or the output
  */
 export function startKeyboardController(
   clock: ClockControls,
@@ -385,6 +407,30 @@ export function startKeyboardController(
     }
   };
 
+  const toggleSelectedPostEffectSlot = (): void => {
+    switch (selection.target) {
+      case "channel": {
+        const slot = postEffectSlotIndex(selection.parameter);
+        if (slot !== undefined) {
+          channels.togglePostEffectSlot(selection.channel, slot);
+        }
+        break;
+      }
+      case "output": {
+        const slot = postEffectSlotIndex(selection.outputParameter);
+        if (slot !== undefined) {
+          output.togglePostEffectSlot(slot);
+        }
+        break;
+      }
+      case "ui":
+      case "none":
+        break;
+      default:
+        throw new Error(`Unknown target: ${String(selection.target satisfies never)}`);
+    }
+  };
+
   globalThis.addEventListener("keydown", (event) => {
     switch (event.code) {
       case "Space":
@@ -493,6 +539,11 @@ export function startKeyboardController(
         break;
       case "ArrowRight":
         changeParameter("right", event.altKey);
+        break;
+      case "Enter":
+        if (!event.repeat) {
+          toggleSelectedPostEffectSlot();
+        }
         break;
       default:
         break;
