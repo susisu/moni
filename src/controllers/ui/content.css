@@ -73,7 +73,7 @@
 
 /* The second column of a channel, whose labels are shorter. */
 .ui-channel-box .ui-column + .ui-column .ui-row {
-  grid-template-columns: 4ch 1fr;
+  grid-template-columns: 5ch 1fr;
 }
 
 .ui-header {
@@ -86,6 +86,12 @@
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ui-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5ch;
 }
 
 .ui-value {
@@ -134,6 +140,18 @@
   background-clip: padding-box;
 }
 
+.ui-slot-indicator {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgb(255 255 255 / 50%);
+  border-radius: 50%;
+}
+
+.ui-slot-indicator-lit {
+  background: #fff;
+}
+
 .ui-selected {
   background: #fff;
   color: #000;
@@ -144,5 +162,13 @@
 }
 
 .ui-selected .ui-bar-fill {
+  background: #000;
+}
+
+.ui-selected .ui-slot-indicator {
+  border-color: #000;
+}
+
+.ui-selected .ui-slot-indicator-lit {
   background: #000;
 }

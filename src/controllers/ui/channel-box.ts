@@ -3,7 +3,7 @@ import type { Clock } from "../../core/clock.ts";
 import type { EasingCurve, SegmentBeats } from "../../core/easing.ts";
 import type { VideoProgram } from "../../video-program.ts";
 import type { ChannelParameter, KeyboardSelection } from "../keyboard.ts";
-import { boxElement, type Box, createPostEffectText, row } from "./box.ts";
+import { boxElement, type Box, createPostEffectSlotRow, row } from "./box.ts";
 import {
   createBar,
   createBeatPie,
@@ -35,9 +35,9 @@ export function createChannelBox(
   const segmentBeats = createText("", (value: SegmentBeats) => String(value));
   const strength = createBar();
   const macro = createBar();
-  const postEffect1 = createPostEffectText();
-  const postEffect2 = createPostEffectText();
-  const postEffect3 = createPostEffectText();
+  const postEffect1 = createPostEffectSlotRow("fx1");
+  const postEffect2 = createPostEffectSlotRow("fx2");
+  const postEffect3 = createPostEffectSlotRow("fx3");
   // Numbered from 1 at the bottom.
   const layer = createText("", (position: number) => String(position + 1));
 
@@ -49,9 +49,9 @@ export function createChannelBox(
     easing: row("ease", curve.element, "/", segmentBeats.element),
     easingStrength: row("str", strength.element),
     macro: row("macro", macro.element),
-    postEffect1: row("fx1", postEffect1.element),
-    postEffect2: row("fx2", postEffect2.element),
-    postEffect3: row("fx3", postEffect3.element),
+    postEffect1: postEffect1.element,
+    postEffect2: postEffect2.element,
+    postEffect3: postEffect3.element,
     layer: row("lyr", layer.element),
   };
   const element = boxElement(
@@ -80,9 +80,9 @@ export function createChannelBox(
       segmentBeats.set(channel.easing.segmentBeats);
       strength.set(channel.easing.strength);
       macro.set(channel.macro);
-      postEffect1.set(channel.postEffectSlots[0]?.postEffect);
-      postEffect2.set(channel.postEffectSlots[1]?.postEffect);
-      postEffect3.set(channel.postEffectSlots[2]?.postEffect);
+      postEffect1.set(channel.postEffectSlots[0]);
+      postEffect2.set(channel.postEffectSlots[1]);
+      postEffect3.set(channel.postEffectSlots[2]);
       layer.set(layers.order.indexOf(index));
 
       const selected = selection.target === "channel" && selection.channel === index;

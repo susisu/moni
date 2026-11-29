@@ -1,5 +1,6 @@
+import type { PostEffectSlot } from "../../core/channel.ts";
 import type { PostEffect } from "../../post-effect.ts";
-import { createText, h, type View } from "./views.ts";
+import { createClassToggle, createText, h } from "./views.ts";
 
 /** A box in the row of the UI. */
 export type Box = {
@@ -13,9 +14,27 @@ export function row(label: string, ...value: ReadonlyArray<Node | string>): HTML
   return h("div", "ui-row", h("span", "ui-label", label), h("span", "ui-value", ...value));
 }
 
-/** Creates a view that shows the name of the post effect in a slot, or `-` for an empty slot. */
-export function createPostEffectText(): View<PostEffect | undefined> {
-  return createText("", (postEffect: PostEffect | undefined) => postEffect?.name ?? "-");
+export type PostEffectSlotRow = {
+  readonly element: HTMLElement;
+  readonly set: (slot: Readonly<PostEffectSlot> | undefined) => void;
+};
+
+export function createPostEffectSlotRow(label: string): PostEffectSlotRow {
+  const name = createText("", (postEffect: PostEffect | undefined) => postEffect?.name ?? "-");
+  const indicator = h("span", "ui-slot-indicator");
+  const lit = createClassToggle(indicator, "ui-slot-indicator-lit");
+  return {
+    element: h(
+      "div",
+      "ui-row",
+      h("span", "ui-label", label, indicator),
+      h("span", "ui-value", name.element),
+    ),
+    set: (slot) => {
+      name.set(slot?.postEffect);
+      lit.set(slot?.enabled ?? false);
+    },
+  };
 }
 
 /** Creates the element of a box with a header and a body of columns of rows. */
