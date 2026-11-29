@@ -2,6 +2,7 @@ import type { PostEffect } from "../post-effect.ts";
 import { beatGlitch } from "./beat-glitch.ts";
 import { crt } from "./crt.ts";
 import { invert } from "./invert.ts";
+import { kaleidoscope } from "./kaleidoscope.ts";
 import { mirror } from "./mirror.ts";
 import { randomGlitch } from "./random-glitch.ts";
 import { signalNoise } from "./signal-noise.ts";
@@ -16,4 +17,5 @@ export const postEffects: readonly PostEffect[] = [
   signalNoise,
   invert,
   mirror,
+  kaleidoscope,
 ];
