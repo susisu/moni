@@ -1,6 +1,7 @@
 import type { PostEffect } from "../post-effect.ts";
 import { beatGlitch } from "./beat-glitch.ts";
 import { crt } from "./crt.ts";
+import { invert } from "./invert.ts";
 import { randomGlitch } from "./random-glitch.ts";
 import { signalNoise } from "./signal-noise.ts";
 import { wave } from "./wave.ts";
@@ -12,4 +13,5 @@ export const postEffects: readonly PostEffect[] = [
   beatGlitch,
   crt,
   signalNoise,
+  invert,
 ];

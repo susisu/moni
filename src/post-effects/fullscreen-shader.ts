@@ -7,7 +7,7 @@ export type FullscreenShaderPostEffectOptions = {
   readonly name: string;
   /**
    * WGSL code of a fragment shader `fs` that draws each pixel of the target. Its bindings at
-   * group 0 are:
+   * group 0, any of which may be left unused, are:
    *
    * - binding 0: a uniform struct of `t: f32` and `loopCount: u32` in this order. `loopCount` is
    *   the number of times `t` has jumped back since the instance was created, which lets the
@@ -28,8 +28,16 @@ export function fullscreenShaderPostEffect(options: FullscreenShaderPostEffectOp
     name,
     create: async ({ device }) => {
       const module = device.createShaderModule({ code });
+      // Not "auto", which would leave out the bindings that the shader does not use.
+      const bindGroupLayout = device.createBindGroupLayout({
+        entries: [
+          { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: {} },
+          { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+          { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        ],
+      });
       const pipeline = await device.createRenderPipelineAsync({
-        layout: "auto",
+        layout: device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] }),
         vertex: { module },
         fragment: { module, targets: [{ format: CHANNEL_FORMAT }] },
       });
@@ -47,7 +55,7 @@ export function fullscreenShaderPostEffect(options: FullscreenShaderPostEffectOp
         let bindGroup = bindGroups.get(source);
         if (bindGroup === undefined) {
           bindGroup = device.createBindGroup({
-            layout: pipeline.getBindGroupLayout(0),
+            layout: bindGroupLayout,
             entries: [
               { binding: 0, resource: { buffer: paramsBuffer } },
               { binding: 1, resource: source.createView() },
