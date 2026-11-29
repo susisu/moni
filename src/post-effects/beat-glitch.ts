@@ -1,7 +1,10 @@
 import type { PostEffect } from "../post-effect.ts";
 import { fullscreenShaderPostEffect } from "./fullscreen-shader.ts";
+import { RANDOM_WGSL } from "./random-wgsl.ts";
 
 const BEAT_GLITCH_WGSL = /* wgsl */ `
+${RANDOM_WGSL}
+
 // A glitch shifts 1 to MAX_BANDS bands horizontally, each by MIN_SHIFT to MAX_SHIFT px in either
 // direction, for a beat. In a band, red and blue are shifted by up to MAX_SPLIT px more or less
 // than green.
@@ -20,20 +23,6 @@ struct Params {
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var source: texture_2d<f32>;
 @group(0) @binding(2) var source_sampler: sampler;
-
-fn hash(n: u32) -> u32 {
-  var x = n * 747796405u + 2891336453u;
-  x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u;
-  return (x >> 22u) ^ x;
-}
-
-fn random(n: u32) -> f32 {
-  return f32(hash(n)) / 4294967295.0;
-}
-
-fn signedRandom(n: u32) -> f32 {
-  return random(n) * 2.0 - 1.0;
-}
 
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let size = vec2f(textureDimensions(source));
