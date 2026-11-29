@@ -72,8 +72,9 @@
   align-items: center;
 }
 
-/* The second column of a channel, whose labels are shorter. */
-.ui-channel-box .ui-column + .ui-column .ui-row {
+/* The columns with the post effect slots, whose labels are shorter. */
+.ui-channel-box .ui-column + .ui-column .ui-row,
+.ui-output-box .ui-column .ui-row {
   grid-template-columns: 5ch 1fr;
 }
 
