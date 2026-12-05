@@ -3,6 +3,7 @@ import { beatGlitch } from "./beat-glitch.ts";
 import { beatShake } from "./beat-shake.ts";
 import { beatZoom } from "./beat-zoom.ts";
 import { crt } from "./crt.ts";
+import { duotone } from "./duotone.ts";
 import { hueRotate } from "./hue-rotate.ts";
 import { invert } from "./invert.ts";
 import { kaleidoscope } from "./kaleidoscope.ts";
@@ -26,4 +27,5 @@ export const postEffects: readonly PostEffect[] = [
   beatZoom,
   beatShake,
   hueRotate,
+  duotone,
 ];
