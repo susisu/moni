@@ -164,7 +164,7 @@ export type KeyboardController = {
  * - Z / X / C / V: same as Q / W / E / R for the macro
  * - P: same as Q / W / E / R for the opacity of the UI channel
  * - Up / Down: select the previous / next parameter of the selected channel, the output, or the
- *   UI channel, wrapping around
+ *   UI channel, wrapping around. With Option, select the first parameter
  * - Left / Right: change the selected parameter
  *   - Program: switch to the previous / next program
  *   - Opacity: lower / raise by a step. With Option, set to 0 / 1. Either stops the fade
@@ -275,6 +275,24 @@ export function startKeyboardController(
         break;
       case "ui":
         selection.uiParameter = stepAround(UI_PARAMETERS, selection.uiParameter, step);
+        break;
+      case "none":
+        break;
+      default:
+        throw new Error(`Unknown target: ${String(selection.target satisfies never)}`);
+    }
+  };
+
+  const selectFirstParameter = (): void => {
+    switch (selection.target) {
+      case "channel":
+        selection.parameter = PARAMETERS[0];
+        break;
+      case "output":
+        selection.outputParameter = OUTPUT_PARAMETERS[0];
+        break;
+      case "ui":
+        selection.uiParameter = UI_PARAMETERS[0];
         break;
       case "none":
         break;
@@ -529,10 +547,18 @@ export function startKeyboardController(
         }
         break;
       case "ArrowUp":
-        selectParameterBy(-1);
+        if (!event.altKey) {
+          selectParameterBy(-1);
+        } else {
+          selectFirstParameter();
+        }
         break;
       case "ArrowDown":
-        selectParameterBy(1);
+        if (!event.altKey) {
+          selectParameterBy(1);
+        } else {
+          selectFirstParameter();
+        }
         break;
       case "ArrowLeft":
         changeParameter("left", event.altKey);
