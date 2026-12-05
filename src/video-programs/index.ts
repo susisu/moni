@@ -7,6 +7,7 @@ import { polygonTunnel } from "./polygon-tunnel.ts";
 import { pulsingFrame } from "./pulsing-frame.ts";
 import { ripples } from "./ripples.ts";
 import { scopeWave } from "./scope-wave.ts";
+import { sunburst } from "./sunburst.ts";
 import { tileWave } from "./tile-wave.ts";
 import { triangleRing } from "./triangle-ring.ts";
 import { wireframeSolids } from "./wireframe-solids.ts";
@@ -24,4 +25,5 @@ export const videoPrograms: readonly VideoProgram[] = [
   harmonograph,
   polygonTunnel,
   wireframeSolids,
+  sunburst,
 ];
