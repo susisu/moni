@@ -3,6 +3,7 @@ import { beatingHeart } from "./beating-heart.ts";
 import { contourLines } from "./contour-lines.ts";
 import { harmonograph } from "./harmonograph.ts";
 import { helloWorld } from "./hello-world.ts";
+import { polygonTunnel } from "./polygon-tunnel.ts";
 import { pulsingFrame } from "./pulsing-frame.ts";
 import { ripples } from "./ripples.ts";
 import { scopeWave } from "./scope-wave.ts";
@@ -20,4 +21,5 @@ export const videoPrograms: readonly VideoProgram[] = [
   ripples,
   contourLines,
   harmonograph,
+  polygonTunnel,
 ];
