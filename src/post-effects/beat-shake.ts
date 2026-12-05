@@ -1,6 +1,6 @@
 import type { PostEffect } from "../post-effect.ts";
-import { fullscreenShaderPostEffect } from "./fullscreen-shader.ts";
-import { RANDOM_WGSL } from "./random-wgsl.ts";
+import { fullscreenShaderPostEffect } from "./helpers/fullscreen-shader.ts";
+import { RANDOM_WGSL } from "./helpers/random-wgsl.ts";
 
 const BEAT_SHAKE_WGSL = /* wgsl */ `
 ${RANDOM_WGSL}

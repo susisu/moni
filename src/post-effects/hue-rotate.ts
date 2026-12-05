@@ -1,5 +1,5 @@
 import type { PostEffect } from "../post-effect.ts";
-import { fullscreenShaderPostEffect } from "./fullscreen-shader.ts";
+import { fullscreenShaderPostEffect } from "./helpers/fullscreen-shader.ts";
 
 const HUE_ROTATE_WGSL = /* wgsl */ `
 // The hue makes a turn in TURN_BEATS. Must divide 8 so that the colors do not jump when t jumps

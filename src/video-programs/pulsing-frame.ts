@@ -1,5 +1,5 @@
 import type { VideoProgram } from "../video-program.ts";
-import { fullscreenShaderProgram } from "./fullscreen-shader.ts";
+import { fullscreenShaderProgram } from "./helpers/fullscreen-shader.ts";
 
 const PULSING_FRAME_WGSL = /* wgsl */ `
 const CENTER = vec2f(960.0, 540.0);

@@ -1,6 +1,6 @@
-import { CHANNEL_FORMAT } from "../compositor.ts";
-import { FULLSCREEN_VERTEX_WGSL } from "../gpu.ts";
-import type { PostEffect } from "../post-effect.ts";
+import { CHANNEL_FORMAT } from "../../compositor.ts";
+import { FULLSCREEN_VERTEX_WGSL } from "../../gpu.ts";
+import type { PostEffect } from "../../post-effect.ts";
 
 export type FullscreenShaderPostEffectOptions = {
   readonly id: string;

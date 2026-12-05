@@ -1,5 +1,5 @@
 import type { VideoProgram } from "../video-program.ts";
-import { fullscreenShaderProgram } from "./fullscreen-shader.ts";
+import { fullscreenShaderProgram } from "./helpers/fullscreen-shader.ts";
 
 const SCOPE_WAVE_WGSL = /* wgsl */ `
 const TAU = 6.28318531;

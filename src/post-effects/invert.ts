@@ -1,5 +1,5 @@
 import type { PostEffect } from "../post-effect.ts";
-import { fullscreenShaderPostEffect } from "./fullscreen-shader.ts";
+import { fullscreenShaderPostEffect } from "./helpers/fullscreen-shader.ts";
 
 const INVERT_WGSL = /* wgsl */ `
 @group(0) @binding(1) var source: texture_2d<f32>;

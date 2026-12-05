@@ -1,5 +1,5 @@
 import type { PostEffect } from "../post-effect.ts";
-import { fullscreenShaderPostEffect } from "./fullscreen-shader.ts";
+import { fullscreenShaderPostEffect } from "./helpers/fullscreen-shader.ts";
 
 const CRT_WGSL = /* wgsl */ `
 const TAU = 6.28318531;

@@ -1,5 +1,5 @@
 import type { PostEffect } from "../post-effect.ts";
-import { blockAveragePostEffect } from "./block-average.ts";
+import { blockAveragePostEffect } from "./helpers/block-average.ts";
 
 const MOSAIC_WGSL = /* wgsl */ `
 @group(0) @binding(0) var averages: texture_2d<f32>;

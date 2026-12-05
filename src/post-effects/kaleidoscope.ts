@@ -1,5 +1,5 @@
 import type { PostEffect } from "../post-effect.ts";
-import { fullscreenShaderPostEffect } from "./fullscreen-shader.ts";
+import { fullscreenShaderPostEffect } from "./helpers/fullscreen-shader.ts";
 
 const KALEIDOSCOPE_WGSL = /* wgsl */ `
 const PI = 3.14159265;

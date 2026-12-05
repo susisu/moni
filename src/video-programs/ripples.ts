@@ -1,5 +1,5 @@
 import type { VideoProgram } from "../video-program.ts";
-import { fullscreenShaderProgram } from "./fullscreen-shader.ts";
+import { fullscreenShaderProgram } from "./helpers/fullscreen-shader.ts";
 
 const RIPPLES_WGSL = /* wgsl */ `
 const SIZE = vec2f(1920.0, 1080.0);

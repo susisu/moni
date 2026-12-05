@@ -1,5 +1,5 @@
-import { FULLSCREEN_VERTEX_WGSL } from "../gpu.ts";
-import type { VideoProgram } from "../video-program.ts";
+import { FULLSCREEN_VERTEX_WGSL } from "../../gpu.ts";
+import type { VideoProgram } from "../../video-program.ts";
 
 export type FullscreenShaderProgramOptions = {
   readonly id: string;

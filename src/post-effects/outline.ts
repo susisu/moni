@@ -1,5 +1,5 @@
 import type { PostEffect } from "../post-effect.ts";
-import { fullscreenShaderPostEffect } from "./fullscreen-shader.ts";
+import { fullscreenShaderPostEffect } from "./helpers/fullscreen-shader.ts";
 
 const OUTLINE_WGSL = /* wgsl */ `
 // The distance in px between the samples of the Sobel filter, which sets the width of the lines.
