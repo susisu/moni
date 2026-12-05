@@ -11,6 +11,7 @@ import { kaleidoscope } from "./kaleidoscope.ts";
 import { mirror } from "./mirror.ts";
 import { mosaic } from "./mosaic.ts";
 import { outline } from "./outline.ts";
+import { polar } from "./polar.ts";
 import { posterize } from "./posterize.ts";
 import { randomGlitch } from "./random-glitch.ts";
 import { signalNoise } from "./signal-noise.ts";
@@ -29,6 +30,7 @@ export const postEffects: readonly PostEffect[] = [
   kaleidoscope,
   tile,
   twirl,
+  polar,
   invert,
   hueRotate,
   duotone,
