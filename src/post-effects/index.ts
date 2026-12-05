@@ -10,6 +10,7 @@ import { invert } from "./invert.ts";
 import { kaleidoscope } from "./kaleidoscope.ts";
 import { mirror } from "./mirror.ts";
 import { mosaic } from "./mosaic.ts";
+import { outline } from "./outline.ts";
 import { posterize } from "./posterize.ts";
 import { randomGlitch } from "./random-glitch.ts";
 import { signalNoise } from "./signal-noise.ts";
@@ -34,4 +35,5 @@ export const postEffects: readonly PostEffect[] = [
   posterize,
   mosaic,
   halftone,
+  outline,
 ];
