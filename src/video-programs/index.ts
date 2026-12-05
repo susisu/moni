@@ -11,6 +11,7 @@ import { scopeWave } from "./scope-wave.ts";
 import { sunburst } from "./sunburst.ts";
 import { tileWave } from "./tile-wave.ts";
 import { triangleRing } from "./triangle-ring.ts";
+import { wavyStripes } from "./wavy-stripes.ts";
 import { wireframeSolids } from "./wireframe-solids.ts";
 
 /** The video programs that a channel switches between, in order. */
@@ -28,4 +29,5 @@ export const videoPrograms: readonly VideoProgram[] = [
   wireframeSolids,
   sunburst,
   popDots,
+  wavyStripes,
 ];
