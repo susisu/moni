@@ -8,10 +8,12 @@ type TextProgramOptions = {
   readonly text: string;
   /** The value of the CSS `font` property of the text. */
   readonly font: string;
+  /** The value of the CSS `color` property of the text. */
+  readonly color: string;
 };
 
 /** Makes a program that shows `text` in the center of the screen, over a transparent background. */
-function textProgram({ id, name, text, font }: TextProgramOptions): VideoProgram {
+function textProgram({ id, name, text, font, color }: TextProgramOptions): VideoProgram {
   return {
     id,
     name,
@@ -23,6 +25,7 @@ function textProgram({ id, name, text, font }: TextProgramOptions): VideoProgram
       const element = document.createElement("div");
       element.className = "text";
       element.style.font = font;
+      element.style.color = color;
       element.textContent = text;
       await appendDrawable(screen, element);
 
@@ -50,6 +53,7 @@ export const text1 = textProgram({
   name: "text1",
   text: "Text 1",
   font: "200px Futura",
+  color: "#fff",
 });
 
 export const text2 = textProgram({
@@ -57,6 +61,7 @@ export const text2 = textProgram({
   name: "text2",
   text: "Text 2",
   font: "200px Futura",
+  color: "#fff",
 });
 
 export const text3 = textProgram({
@@ -64,4 +69,5 @@ export const text3 = textProgram({
   name: "text3",
   text: "Text 3",
   font: "200px Futura",
+  color: "#fff",
 });
