@@ -19,21 +19,21 @@ import { wave } from "./wave.ts";
 
 /** The post effects that a slot of a channel or the output switches between, in order. */
 export const postEffects: readonly PostEffect[] = [
-  wave,
-  randomGlitch,
+  beatZoom,
+  beatShake,
   beatGlitch,
-  crt,
+  randomGlitch,
   signalNoise,
-  invert,
+  crt,
   mirror,
   kaleidoscope,
   tile,
-  beatZoom,
-  beatShake,
+  invert,
   hueRotate,
   duotone,
   posterize,
   mosaic,
   halftone,
   outline,
+  wave,
 ];
