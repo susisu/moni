@@ -62,31 +62,6 @@ type Selection = {
 /** What is selected with the keyboard. */
 export type KeyboardSelection = Readonly<Selection>;
 
-function postEffectSlotIndex(parameter: ChannelParameter | OutputParameter): number | undefined {
-  switch (parameter) {
-    case "postEffect1":
-      return 0;
-    case "postEffect2":
-      return 1;
-    case "postEffect3":
-      return 2;
-    case "postEffect4":
-      return 3;
-    case "postEffect5":
-      return 4;
-    case "program":
-    case "opacity":
-    case "blendMode":
-    case "easing":
-    case "easingStrength":
-    case "macro":
-    case "layer":
-      return undefined;
-    default:
-      throw new Error(`Unknown parameter: ${String(parameter satisfies never)}`);
-  }
-}
-
 /** Returns the item `step` positions after `item` in `items`, wrapping around. */
 function stepAround<T>(items: readonly T[], item: T, step: number): T {
   const count = items.length;
@@ -188,7 +163,13 @@ export type KeyboardController = {
  *   - Layer: move down / up by one. With Option, move to the bottom / top
  *   - Post effect 1-5 of the output: same as those of a channel
  *   - Opacity and blend mode of the UI channel: same as those of a channel
- * - Enter: enable / disable the selected post effect slot of a channel or the output
+ * - Enter: toggle the selected parameter
+ *   - Opacity: same as Q / W / E / R for the selected channel
+ *   - Easing strength: same as A / S / D / F for the selected channel
+ *   - Macro: same as Z / X / C / V for the selected channel
+ *   - Post effect 1-3: enable / disable the slot
+ *   - Post effect 1-5 of the output: same as those of a channel
+ *   - Opacity of the UI channel: same as P
  */
 export function startKeyboardController(
   clock: ClockControls,
@@ -441,23 +422,81 @@ export function startKeyboardController(
     }
   };
 
-  const toggleSelectedPostEffectSlot = (): void => {
+  const toggleOutputParameter = (): void => {
+    switch (selection.outputParameter) {
+      case "postEffect1":
+        output.togglePostEffectSlot(0);
+        break;
+      case "postEffect2":
+        output.togglePostEffectSlot(1);
+        break;
+      case "postEffect3":
+        output.togglePostEffectSlot(2);
+        break;
+      case "postEffect4":
+        output.togglePostEffectSlot(3);
+        break;
+      case "postEffect5":
+        output.togglePostEffectSlot(4);
+        break;
+      default:
+        break;
+    }
+  };
+
+  const toggleUiParameter = (time: DOMHighResTimeStamp, instant: boolean): void => {
+    switch (selection.uiParameter) {
+      case "opacity":
+        uiOpacityToggle.switch(time, instant);
+        break;
+      case "blendMode":
+        break;
+      default:
+        break;
+    }
+  };
+
+  const toggleChannelParameter = (time: DOMHighResTimeStamp, instant: boolean): void => {
+    switch (selection.parameter) {
+      case "opacity":
+        getToggle(opacityToggles, selection.channel).switch(time, instant);
+        break;
+      case "easingStrength":
+        getToggle(strengthToggles, selection.channel).switch(time, instant);
+        break;
+      case "macro":
+        getToggle(macroToggles, selection.channel).switch(time, instant);
+        break;
+      case "postEffect1":
+        channels.togglePostEffectSlot(selection.channel, 0);
+        break;
+      case "postEffect2":
+        channels.togglePostEffectSlot(selection.channel, 1);
+        break;
+      case "postEffect3":
+        channels.togglePostEffectSlot(selection.channel, 2);
+        break;
+      case "program":
+      case "blendMode":
+      case "easing":
+      case "layer":
+        break;
+      default:
+        break;
+    }
+  };
+
+  const toggleParameter = (time: DOMHighResTimeStamp, instant: boolean): void => {
     switch (selection.target) {
-      case "channel": {
-        const slot = postEffectSlotIndex(selection.parameter);
-        if (slot !== undefined) {
-          channels.togglePostEffectSlot(selection.channel, slot);
-        }
+      case "channel":
+        toggleChannelParameter(time, instant);
         break;
-      }
-      case "output": {
-        const slot = postEffectSlotIndex(selection.outputParameter);
-        if (slot !== undefined) {
-          output.togglePostEffectSlot(slot);
-        }
+      case "output":
+        toggleOutputParameter();
         break;
-      }
       case "ui":
+        toggleUiParameter(time, instant);
+        break;
       case "none":
         break;
       default:
@@ -584,7 +623,7 @@ export function startKeyboardController(
         break;
       case "Enter":
         if (!event.repeat) {
-          toggleSelectedPostEffectSlot();
+          toggleParameter(event.timeStamp, event.altKey);
         }
         break;
       default:
