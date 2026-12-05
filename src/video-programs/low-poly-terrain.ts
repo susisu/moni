@@ -1,10 +1,9 @@
 import type { VideoProgram } from "../video-program.ts";
+import { triangleMeshProgram } from "./helpers/triangle-mesh.ts";
 
 const LOOP_BEATS = 16;
 const COLUMNS = 48;
 const ROWS = 28;
-const SAMPLE_COUNT = 4;
-const DEPTH_FORMAT: GPUTextureFormat = "depth24plus";
 
 const LOW_POLY_TERRAIN_WGSL = /* wgsl */ `
 const TAU = 6.28318531;
@@ -175,76 +174,10 @@ struct VertexOutput {
  * faces are in shades of a color by how they face the light. On each beat, the next of 8 colors
  * spreads from near to far. The macro is how high the mountains are.
  */
-export const lowPolyTerrain: VideoProgram = {
+export const lowPolyTerrain: VideoProgram = triangleMeshProgram({
   id: "low-poly-terrain",
   name: "lowPolyTerrain",
   loopBeats: LOOP_BEATS,
-  create: async ({ device, target }) => {
-    const module = device.createShaderModule({ code: LOW_POLY_TERRAIN_WGSL });
-    const pipeline = await device.createRenderPipelineAsync({
-      layout: "auto",
-      vertex: { module },
-      fragment: { module, targets: [{ format: target.format }] },
-      depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: "less" },
-      multisample: { count: SAMPLE_COUNT },
-    });
-    const paramsData = new Float32Array(2);
-    const paramsBuffer = device.createBuffer({
-      size: paramsData.byteLength,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    });
-    const bindGroup = device.createBindGroup({
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: { buffer: paramsBuffer } }],
-    });
-    // Multisampling smooths the edges of the triangles.
-    const colorTexture = device.createTexture({
-      size: [target.width, target.height],
-      format: target.format,
-      sampleCount: SAMPLE_COUNT,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    const depthTexture = device.createTexture({
-      size: [target.width, target.height],
-      format: DEPTH_FORMAT,
-      sampleCount: SAMPLE_COUNT,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    const passDescriptor: GPURenderPassDescriptor = {
-      colorAttachments: [
-        {
-          view: colorTexture.createView(),
-          resolveTarget: target.createView(),
-          clearValue: [0, 0, 0, 1],
-          loadOp: "clear",
-          storeOp: "discard",
-        },
-      ],
-      depthStencilAttachment: {
-        view: depthTexture.createView(),
-        depthClearValue: 1,
-        depthLoadOp: "clear",
-        depthStoreOp: "discard",
-      },
-    };
-    const vertexCount = COLUMNS * ROWS * 6;
-
-    return {
-      encode: (encoder, t, macro) => {
-        paramsData[0] = t;
-        paramsData[1] = macro;
-        device.queue.writeBuffer(paramsBuffer, 0, paramsData);
-        const pass = encoder.beginRenderPass(passDescriptor);
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, bindGroup);
-        pass.draw(vertexCount);
-        pass.end();
-      },
-      destroy: () => {
-        paramsBuffer.destroy();
-        colorTexture.destroy();
-        depthTexture.destroy();
-      },
-    };
-  },
-};
+  wgsl: LOW_POLY_TERRAIN_WGSL,
+  vertexCount: COLUMNS * ROWS * 6,
+});

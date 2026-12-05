@@ -1,8 +1,7 @@
 import type { VideoProgram } from "../video-program.ts";
+import { triangleMeshProgram } from "./helpers/triangle-mesh.ts";
 
 const GRID = 14;
-const SAMPLE_COUNT = 4;
-const DEPTH_FORMAT: GPUTextureFormat = "depth24plus";
 
 const ISO_BLOCKS_WGSL = /* wgsl */ `
 const SIZE = vec2f(1920.0, 1080.0);
@@ -118,75 +117,11 @@ struct VertexOutput {
  * color. On each beat, from the center outward, the blocks jump to other heights and change to the
  * next of 8 colors. The macro is how spread out over the beat the blocks jump.
  */
-export const isoBlocks: VideoProgram = {
+export const isoBlocks: VideoProgram = triangleMeshProgram({
   id: "iso-blocks",
   name: "isoBlocks",
   loopBeats: 8,
-  create: async ({ device, target }) => {
-    const module = device.createShaderModule({ code: ISO_BLOCKS_WGSL });
-    const pipeline = await device.createRenderPipelineAsync({
-      layout: "auto",
-      vertex: { module },
-      fragment: { module, targets: [{ format: target.format }] },
-      depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: "less" },
-      multisample: { count: SAMPLE_COUNT },
-    });
-    const paramsData = new Float32Array(2);
-    const paramsBuffer = device.createBuffer({
-      size: paramsData.byteLength,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    });
-    const bindGroup = device.createBindGroup({
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: { buffer: paramsBuffer } }],
-    });
-    // Multisampling smooths the edges of the blocks.
-    const colorTexture = device.createTexture({
-      size: [target.width, target.height],
-      format: target.format,
-      sampleCount: SAMPLE_COUNT,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    const depthTexture = device.createTexture({
-      size: [target.width, target.height],
-      format: DEPTH_FORMAT,
-      sampleCount: SAMPLE_COUNT,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    const passDescriptor: GPURenderPassDescriptor = {
-      colorAttachments: [
-        {
-          view: colorTexture.createView(),
-          resolveTarget: target.createView(),
-          clearValue: [0, 0, 0, 1],
-          loadOp: "clear",
-          storeOp: "discard",
-        },
-      ],
-      depthStencilAttachment: {
-        view: depthTexture.createView(),
-        depthClearValue: 1,
-        depthLoadOp: "clear",
-        depthStoreOp: "discard",
-      },
-    };
-
-    return {
-      encode: (encoder, t, macro) => {
-        paramsData[0] = t;
-        paramsData[1] = macro;
-        device.queue.writeBuffer(paramsBuffer, 0, paramsData);
-        const pass = encoder.beginRenderPass(passDescriptor);
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, bindGroup);
-        pass.draw(18, GRID * GRID);
-        pass.end();
-      },
-      destroy: () => {
-        paramsBuffer.destroy();
-        colorTexture.destroy();
-        depthTexture.destroy();
-      },
-    };
-  },
-};
+  wgsl: ISO_BLOCKS_WGSL,
+  vertexCount: 18,
+  instanceCount: GRID * GRID,
+});
