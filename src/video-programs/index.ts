@@ -20,6 +20,19 @@ import { wireframeSolids } from "./wireframe-solids.ts";
 
 /** The video programs that a channel switches between, in order. */
 export const videoPrograms: readonly VideoProgram[] = [
+  contourLines,
+  harmonograph,
+  polygonTunnel,
+  wireframeSolids,
+  dotMorph,
+  sunburst,
+  popDots,
+  wavyStripes,
+  lowPolyTerrain,
+  isoBlocks,
+  triangleFlip,
+
+  // The programs below are to be removed.
   triangleRing,
   tileWave,
   helloWorld,
@@ -27,15 +40,4 @@ export const videoPrograms: readonly VideoProgram[] = [
   scopeWave,
   pulsingFrame,
   ripples,
-  contourLines,
-  harmonograph,
-  polygonTunnel,
-  wireframeSolids,
-  sunburst,
-  popDots,
-  wavyStripes,
-  lowPolyTerrain,
-  isoBlocks,
-  triangleFlip,
-  dotMorph,
 ];

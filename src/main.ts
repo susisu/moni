@@ -19,8 +19,6 @@ import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
 import { createUiRenderer } from "./ui-renderer.ts";
 import { videoPrograms } from "./video-programs/index.ts";
-import { tileWave } from "./video-programs/tile-wave.ts";
-import { triangleRing } from "./video-programs/triangle-ring.ts";
 
 const canvas = document.getElementById("screen");
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -39,10 +37,14 @@ device.lost.then((info) => {
 
 const compositor = createCompositor(device, canvas);
 
+const initialProgram = videoPrograms[0];
+if (initialProgram === undefined) {
+  throw new Error("No video programs");
+}
 const state: CoreState = loadState(videoPrograms, postEffects) ?? {
   clock: createClock(),
   channels: Array.from({ length: CHANNEL_COUNT }, (_, i) =>
-    i === 0 ? createChannel(tileWave, 1) : createChannel(triangleRing, 0),
+    createChannel(initialProgram, i === 0 ? 1 : 0),
   ),
   layers: createLayers(CHANNEL_COUNT),
   output: createOutput(),
