@@ -12,6 +12,7 @@ import { ripples } from "./ripples.ts";
 import { scopeWave } from "./scope-wave.ts";
 import { sunburst } from "./sunburst.ts";
 import { tileWave } from "./tile-wave.ts";
+import { triangleFlip } from "./triangle-flip.ts";
 import { triangleRing } from "./triangle-ring.ts";
 import { wavyStripes } from "./wavy-stripes.ts";
 import { wireframeSolids } from "./wireframe-solids.ts";
@@ -34,4 +35,5 @@ export const videoPrograms: readonly VideoProgram[] = [
   wavyStripes,
   lowPolyTerrain,
   isoBlocks,
+  triangleFlip,
 ];
