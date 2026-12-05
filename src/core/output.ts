@@ -6,6 +6,8 @@ import {
   stepPostEffect,
 } from "./channel.ts";
 
+export const OUTPUT_POST_EFFECT_SLOT_COUNT = 5;
+
 /** The final output, into which the channels are composited. */
 export type Output = {
   /** The slots of the post effects, which are applied in order. */
@@ -13,7 +15,7 @@ export type Output = {
 };
 
 export function createOutput(): Output {
-  return { postEffectSlots: createPostEffectSlots() };
+  return { postEffectSlots: createPostEffectSlots(OUTPUT_POST_EFFECT_SLOT_COUNT) };
 }
 
 /**

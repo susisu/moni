@@ -3,9 +3,9 @@ import * as v from "valibot";
 import {
   BLEND_MODES,
   CHANNEL_COUNT,
+  CHANNEL_POST_EFFECT_SLOT_COUNT,
   createChannel,
   createLayers,
-  POST_EFFECT_SLOT_COUNT,
   type BlendMode,
   type PostEffectSlot,
 } from "./core/channel.ts";
@@ -16,7 +16,7 @@ import {
   type EasingCurve,
   type SegmentBeats,
 } from "./core/easing.ts";
-import { createOutput } from "./core/output.ts";
+import { createOutput, OUTPUT_POST_EFFECT_SLOT_COUNT } from "./core/output.ts";
 import type { CoreState } from "./core/state.ts";
 import { createUiChannel } from "./core/ui.ts";
 import type { PostEffect } from "./post-effect.ts";
@@ -78,6 +78,7 @@ function libraryItemSchema<T extends { readonly id: string }>(
 
 function postEffectSlotsSchema(
   postEffects: readonly PostEffect[],
+  count: number,
 ): v.GenericSchema<SavedPostEffectSlot[], PostEffectSlot[]> {
   return v.pipe(
     v.array(
@@ -86,7 +87,7 @@ function postEffectSlotsSchema(
         enabled: v.boolean(),
       }),
     ),
-    v.length(POST_EFFECT_SLOT_COUNT),
+    v.length(count),
     v.transform((slots) =>
       slots.map(({ postEffect, enabled }) => ({ postEffect: postEffect ?? undefined, enabled })),
     ),
@@ -124,7 +125,7 @@ function savedStateSchema(
               segmentBeats: v.picklist(SEGMENT_BEATS),
             }),
             macro: unitIntervalSchema,
-            postEffectSlots: postEffectSlotsSchema(postEffects),
+            postEffectSlots: postEffectSlotsSchema(postEffects, CHANNEL_POST_EFFECT_SLOT_COUNT),
           }),
         ),
         v.length(CHANNEL_COUNT),
@@ -134,7 +135,7 @@ function savedStateSchema(
         v.check((order) => isLayerOrder(order), "Not an order of the indices of the channels"),
       ),
       output: v.object({
-        postEffectSlots: postEffectSlotsSchema(postEffects),
+        postEffectSlots: postEffectSlotsSchema(postEffects, OUTPUT_POST_EFFECT_SLOT_COUNT),
       }),
       ui: v.object({
         opacity: unitIntervalSchema,

@@ -1,4 +1,4 @@
-import { type Channel, loopTime, POST_EFFECT_SLOT_COUNT } from "./core/channel.ts";
+import { CHANNEL_POST_EFFECT_SLOT_COUNT, type Channel, loopTime } from "./core/channel.ts";
 import { easeTime } from "./core/easing.ts";
 import { createInstanceSync } from "./instance-sync.ts";
 import { createPostEffectChain } from "./post-effect-chain.ts";
@@ -16,7 +16,7 @@ export type ChannelRenderer = {
  */
 export function createChannelRenderer(env: VideoProgramEnv, channel: Channel): ChannelRenderer {
   const programs = createInstanceSync(async (program: VideoProgram) => await program.create(env));
-  const postEffects = createPostEffectChain(env.device, env.target, POST_EFFECT_SLOT_COUNT);
+  const postEffects = createPostEffectChain(env.device, env.target, CHANNEL_POST_EFFECT_SLOT_COUNT);
 
   return {
     encode: (encoder, beats) => {

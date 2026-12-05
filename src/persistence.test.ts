@@ -52,6 +52,8 @@ const createState = (): CoreState => ({
       { postEffect: firstPostEffect, enabled: true },
       { postEffect: undefined, enabled: false },
       { postEffect: undefined, enabled: false },
+      { postEffect: secondPostEffect, enabled: false },
+      { postEffect: undefined, enabled: true },
     ],
   },
   ui: { opacity: 0.5, blendMode: "difference" },
@@ -70,6 +72,8 @@ describe("toSavedState", () => {
       { postEffect: "first", enabled: true },
       { postEffect: null, enabled: false },
       { postEffect: null, enabled: false },
+      { postEffect: "second", enabled: false },
+      { postEffect: null, enabled: true },
     ]);
   });
 });

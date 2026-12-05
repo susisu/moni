@@ -32,6 +32,8 @@ describe("createOutputControls", () => {
       { postEffect: undefined, enabled: false },
       { postEffect: second, enabled: false },
       { postEffect: undefined, enabled: false },
+      { postEffect: undefined, enabled: false },
+      { postEffect: undefined, enabled: false },
     ]);
   });
 
@@ -44,6 +46,8 @@ describe("createOutputControls", () => {
       { postEffect: undefined, enabled: false },
       { postEffect: undefined, enabled: false },
       { postEffect: undefined, enabled: false },
+      { postEffect: undefined, enabled: false },
+      { postEffect: undefined, enabled: false },
     ]);
   });
 
@@ -51,9 +55,21 @@ describe("createOutputControls", () => {
     const output = createOutput();
     const controls = createOutputControls(output, postEffects);
     controls.togglePostEffectSlot(1);
-    expect(output.postEffectSlots.map((slot) => slot.enabled)).toStrictEqual([false, true, false]);
+    expect(output.postEffectSlots.map((slot) => slot.enabled)).toStrictEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+    ]);
     controls.togglePostEffectSlot(1);
-    expect(output.postEffectSlots.map((slot) => slot.enabled)).toStrictEqual([false, false, false]);
+    expect(output.postEffectSlots.map((slot) => slot.enabled)).toStrictEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 
   it("keeps the slot enabled when the post effect is switched or emptied", () => {
@@ -68,8 +84,8 @@ describe("createOutputControls", () => {
 
   it("throws when there is no such slot", () => {
     const controls = createOutputControls(createOutput(), postEffects);
-    expect(() => controls.stepPostEffect(3, 1)).toThrow(RangeError);
+    expect(() => controls.stepPostEffect(5, 1)).toThrow(RangeError);
     expect(() => controls.emptyPostEffectSlot(-1)).toThrow(RangeError);
-    expect(() => controls.togglePostEffectSlot(3)).toThrow(RangeError);
+    expect(() => controls.togglePostEffectSlot(5)).toThrow(RangeError);
   });
 });

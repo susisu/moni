@@ -5,7 +5,7 @@ import { createEasing, stepEasingCurve, stepSegmentBeats, type Easing } from "./
 
 export const CHANNEL_COUNT = 4;
 
-export const POST_EFFECT_SLOT_COUNT = 3;
+export const CHANNEL_POST_EFFECT_SLOT_COUNT = 3;
 
 export const BLEND_MODES = ["normal", "add", "multiply", "screen", "difference"] as const;
 
@@ -31,8 +31,8 @@ export type Channel = {
   postEffectSlots: readonly PostEffectSlot[];
 };
 
-export function createPostEffectSlots(): readonly PostEffectSlot[] {
-  return Array.from({ length: POST_EFFECT_SLOT_COUNT }, () => ({
+export function createPostEffectSlots(count: number): readonly PostEffectSlot[] {
+  return Array.from({ length: count }, () => ({
     postEffect: undefined,
     enabled: false,
   }));
@@ -46,7 +46,7 @@ export function createChannel(program: VideoProgram, opacity: number): Channel {
     blendMode: "normal",
     easing: createEasing(),
     macro: 0,
-    postEffectSlots: createPostEffectSlots(),
+    postEffectSlots: createPostEffectSlots(CHANNEL_POST_EFFECT_SLOT_COUNT),
   };
 }
 

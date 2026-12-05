@@ -1,10 +1,5 @@
-import {
-  type BlendMode,
-  CHANNEL_COUNT,
-  type Channel,
-  POST_EFFECT_SLOT_COUNT,
-} from "./core/channel.ts";
-import { type Output, outputTime } from "./core/output.ts";
+import { type BlendMode, CHANNEL_COUNT, type Channel } from "./core/channel.ts";
+import { OUTPUT_POST_EFFECT_SLOT_COUNT, type Output, outputTime } from "./core/output.ts";
 import type { UiChannel } from "./core/ui.ts";
 import { FULLSCREEN_VERTEX_WGSL } from "./gpu.ts";
 import { createPostEffectChain } from "./post-effect-chain.ts";
@@ -204,7 +199,7 @@ export function createCompositor(device: GPUDevice, screen: HTMLCanvasElement): 
       | GPUTextureUsage.TEXTURE_BINDING
       | GPUTextureUsage.COPY_DST,
   });
-  const postEffects = createPostEffectChain(device, outputTexture, POST_EFFECT_SLOT_COUNT);
+  const postEffects = createPostEffectChain(device, outputTexture, OUTPUT_POST_EFFECT_SLOT_COUNT);
 
   const layersU32 = new Uint32Array(CHANNEL_COUNT * LAYER_WORDS);
   const layersF32 = new Float32Array(layersU32.buffer);

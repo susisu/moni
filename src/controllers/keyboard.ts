@@ -31,7 +31,13 @@ const PARAMETERS = [
 ] as const;
 
 /** The parameters of the output that the up and down keys select from. */
-const OUTPUT_PARAMETERS = ["postEffect1", "postEffect2", "postEffect3"] as const;
+const OUTPUT_PARAMETERS = [
+  "postEffect1",
+  "postEffect2",
+  "postEffect3",
+  "postEffect4",
+  "postEffect5",
+] as const;
 
 /** The parameters of the UI channel that the up and down keys select from. */
 const UI_PARAMETERS = ["opacity", "blendMode"] as const;
@@ -64,6 +70,10 @@ function postEffectSlotIndex(parameter: ChannelParameter | OutputParameter): num
       return 1;
     case "postEffect3":
       return 2;
+    case "postEffect4":
+      return 3;
+    case "postEffect5":
+      return 4;
     case "program":
     case "opacity":
     case "blendMode":
@@ -176,7 +186,7 @@ export type KeyboardController = {
  *   - Post effect 1-3: switch the post effect in the slot to the previous / next one, through the
  *     empty slot. With Option, empty the slot
  *   - Layer: move down / up by one. With Option, move to the bottom / top
- *   - Post effect 1-3 of the output: same as those of a channel
+ *   - Post effect 1-5 of the output: same as those of a channel
  *   - Opacity and blend mode of the UI channel: same as those of a channel
  * - Enter: enable / disable the selected post effect slot of a channel or the output
  */
@@ -335,6 +345,12 @@ export function startKeyboardController(
         break;
       case "postEffect3":
         changeOutputPostEffect(2, direction, withOption);
+        break;
+      case "postEffect4":
+        changeOutputPostEffect(3, direction, withOption);
+        break;
+      case "postEffect5":
+        changeOutputPostEffect(4, direction, withOption);
         break;
       default:
         break;
