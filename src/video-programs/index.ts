@@ -9,6 +9,7 @@ import { ripples } from "./ripples.ts";
 import { scopeWave } from "./scope-wave.ts";
 import { tileWave } from "./tile-wave.ts";
 import { triangleRing } from "./triangle-ring.ts";
+import { wireframeSolids } from "./wireframe-solids.ts";
 
 /** The video programs that a channel switches between, in order. */
 export const videoPrograms: readonly VideoProgram[] = [
@@ -22,4 +23,5 @@ export const videoPrograms: readonly VideoProgram[] = [
   contourLines,
   harmonograph,
   polygonTunnel,
+  wireframeSolids,
 ];
