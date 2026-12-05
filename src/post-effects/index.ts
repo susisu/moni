@@ -4,6 +4,7 @@ import { beatShake } from "./beat-shake.ts";
 import { beatZoom } from "./beat-zoom.ts";
 import { crt } from "./crt.ts";
 import { duotone } from "./duotone.ts";
+import { halftone } from "./halftone.ts";
 import { hueRotate } from "./hue-rotate.ts";
 import { invert } from "./invert.ts";
 import { kaleidoscope } from "./kaleidoscope.ts";
@@ -32,4 +33,5 @@ export const postEffects: readonly PostEffect[] = [
   duotone,
   posterize,
   mosaic,
+  halftone,
 ];
