@@ -8,6 +8,7 @@ import { hueRotate } from "./hue-rotate.ts";
 import { invert } from "./invert.ts";
 import { kaleidoscope } from "./kaleidoscope.ts";
 import { mirror } from "./mirror.ts";
+import { mosaic } from "./mosaic.ts";
 import { posterize } from "./posterize.ts";
 import { randomGlitch } from "./random-glitch.ts";
 import { signalNoise } from "./signal-noise.ts";
@@ -30,4 +31,5 @@ export const postEffects: readonly PostEffect[] = [
   hueRotate,
   duotone,
   posterize,
+  mosaic,
 ];
