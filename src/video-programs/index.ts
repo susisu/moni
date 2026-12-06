@@ -17,6 +17,7 @@ import { petalWind } from "./petal-wind.ts";
 import { plexus } from "./plexus.ts";
 import { polygonTunnel } from "./polygon-tunnel.ts";
 import { popDots } from "./pop-dots.ts";
+import { rollingCubes } from "./rolling-cubes.ts";
 import { shrimpParty } from "./shrimp-party.ts";
 import { slicePanels } from "./slice-panels.ts";
 import { slicedSphere } from "./sliced-sphere.ts";
@@ -57,6 +58,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   slicedSphere,
   checkerTwist,
   plexus,
+  rollingCubes,
   text1,
   text2,
   text3,
