@@ -20,6 +20,7 @@ import { snowMelt } from "./snow-melt.ts";
 import { sunburst } from "./sunburst.ts";
 import { text1, text2, text3 } from "./text.ts";
 import { triangleFlip } from "./triangle-flip.ts";
+import { voronoiCells } from "./voronoi-cells.ts";
 import { wavyStripes } from "./wavy-stripes.ts";
 import { wireframeSolids } from "./wireframe-solids.ts";
 
@@ -47,6 +48,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   crabParty,
   shrimpParty,
   arcRings,
+  voronoiCells,
   text1,
   text2,
   text3,
