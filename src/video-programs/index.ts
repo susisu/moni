@@ -4,6 +4,7 @@ import { bonfire } from "./bonfire.ts";
 import { cloudBlobs } from "./cloud-blobs.ts";
 import { contourLines } from "./contour-lines.ts";
 import { coralReef } from "./coral-reef.ts";
+import { deepGlow } from "./deep-glow.ts";
 import { dotMorph } from "./dot-morph.ts";
 import { fallenLeaves } from "./fallen-leaves.ts";
 import { fishSchool } from "./fish-school.ts";
@@ -45,6 +46,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   snowMelt,
   coralReef,
   fishSchool,
+  deepGlow,
   text1,
   text2,
   text3,
