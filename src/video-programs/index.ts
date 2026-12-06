@@ -17,6 +17,7 @@ import { polygonTunnel } from "./polygon-tunnel.ts";
 import { popDots } from "./pop-dots.ts";
 import { shrimpParty } from "./shrimp-party.ts";
 import { slicePanels } from "./slice-panels.ts";
+import { slicedSphere } from "./sliced-sphere.ts";
 import { snowMelt } from "./snow-melt.ts";
 import { sunburst } from "./sunburst.ts";
 import { text1, text2, text3 } from "./text.ts";
@@ -51,6 +52,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   arcRings,
   voronoiCells,
   slicePanels,
+  slicedSphere,
   text1,
   text2,
   text3,
