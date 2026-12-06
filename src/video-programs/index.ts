@@ -18,6 +18,7 @@ import { popDots } from "./pop-dots.ts";
 import { pulsingFrame } from "./pulsing-frame.ts";
 import { ripples } from "./ripples.ts";
 import { scopeWave } from "./scope-wave.ts";
+import { shrimpParty } from "./shrimp-party.ts";
 import { snowMelt } from "./snow-melt.ts";
 import { sunburst } from "./sunburst.ts";
 import { text1, text2, text3 } from "./text.ts";
@@ -49,6 +50,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   fishSchool,
   deepGlow,
   crabParty,
+  shrimpParty,
   text1,
   text2,
   text3,
