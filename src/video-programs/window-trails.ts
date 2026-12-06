@@ -13,8 +13,9 @@ type Vec2 = readonly [number, number];
 
 // On each beat, a window from MIN_SIZE to MAX_SIZE dots is dragged along an arc to its end, which
 // is anywhere the window is within the screen. The arc turns by MIN_CURVATURE to MAX_CURVATURE rad
-// per px to either side. Of the arcs tried to the end, the one is taken along which the window stays
-// within the screen the farthest back from the end, though it may be dragged from farther than that.
+// per px to either side. Of the arcs tried to the end, the one is taken along which the window
+// stays within the screen the farthest back from the end, though it may be dragged from farther
+// than that.
 const MIN_SIZE: Vec2 = [160, 107];
 const MAX_SIZE: Vec2 = [300, 200];
 const MIN_CURVATURE = 1 / 2400;
@@ -243,7 +244,11 @@ fn windowColor(p: vec2i, size: vec2i, focused: bool) -> vec3f {
     // The buttons are, from the right, close, maximize, and minimize, with a gap before close.
     let top = titleLo.y + 2;
     let right = titleHi.x - 2;
-    var lefts = array(right - BUTTON_SIZE.x * 3 - 2, right - BUTTON_SIZE.x * 2 - 2, right - BUTTON_SIZE.x);
+    var lefts = array(
+      right - BUTTON_SIZE.x * 3 - 2,
+      right - BUTTON_SIZE.x * 2 - 2,
+      right - BUTTON_SIZE.x,
+    );
     for (var button = 0; button < 3; button++) {
       let lo = vec2i(lefts[button], top);
       if (inside(p, lo, lo + BUTTON_SIZE)) {
@@ -270,8 +275,8 @@ fn windowColor(p: vec2i, size: vec2i, focused: bool) -> vec3f {
 `;
 
 /**
- * Windows of an old desktop over a teal background, each with a title bar, its buttons, and a
- * white sunken client area. On each beat, a window opens somewhere on the screen over the earlier
+ * Windows of an old desktop over a transparent background, each with a title bar, its buttons, and
+ * a white sunken client area. On each beat, a window opens somewhere on the screen over the earlier
  * ones, and is dragged along a gentle curve over the beat, leaving a trail of copies of itself as
  * on a frozen screen. When the next window opens, the trail is gone, and only the latest window has
  * the title bar of the active color. The windows are cleared every 8 beats. The macro is how far a
@@ -309,7 +314,7 @@ export const windowTrails: VideoProgram = {
       colorAttachments: [
         {
           view: target.createView(),
-          clearValue: [0, 0.5, 0.5, 1],
+          clearValue: [0, 0, 0, 0],
           loadOp: "clear",
           storeOp: "store",
         },

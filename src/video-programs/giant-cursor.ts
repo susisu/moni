@@ -169,8 +169,8 @@ struct VertexOutput {
 `;
 
 /**
- * A giant arrow cursor of an old desktop over a teal background, drawn in large square dots. It
- * goes straight from point to point over the screen, turning on each beat, and leaves a trail of
+ * A giant arrow cursor of an old desktop over a transparent background, drawn in large square dots.
+ * It goes straight from point to point over the screen, turning on each beat, and leaves a trail of
  * copies of itself where it was a moment before. The macro is how many copies there are, with none
  * at 0.
  */
@@ -206,7 +206,7 @@ export const giantCursor: VideoProgram = {
       colorAttachments: [
         {
           view: target.createView(),
-          clearValue: [0, 0.5, 0.5, 1],
+          clearValue: [0, 0, 0, 0],
           loadOp: "clear",
           storeOp: "store",
         },
