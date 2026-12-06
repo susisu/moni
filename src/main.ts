@@ -2,19 +2,15 @@ import { createChannelRenderer } from "./channel-renderer.ts";
 import { createCompositor } from "./compositor.ts";
 import { startKeyboardController } from "./controllers/keyboard.ts";
 import { createUiContent } from "./controllers/ui/content.ts";
-import {
-  CHANNEL_COUNT,
-  createChannel,
-  createChannelControls,
-  createLayers,
-} from "./core/channel.ts";
-import { advanceBeats, createClock, createClockControls } from "./core/clock.ts";
-import { createOutput, createOutputControls } from "./core/output.ts";
+import { createChannelControls } from "./core/channel.ts";
+import { advanceBeats, createClockControls } from "./core/clock.ts";
+import { createOutputControls } from "./core/output.ts";
 import type { CoreState } from "./core/state.ts";
-import { createUiChannel, createUiChannelControls } from "./core/ui.ts";
+import { createUiChannelControls } from "./core/ui.ts";
 import { createFpsMeter } from "./fps-meter.ts";
 import { requestDevice } from "./gpu.ts";
-import { copyStateToClipboard, loadState, startAutoSave } from "./persistence.ts";
+import { INITIAL_STATE } from "./initial-state.ts";
+import { copyStateToClipboard, loadState, restoreState, startAutoSave } from "./persistence.ts";
 import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
 import { createUiRenderer } from "./ui-renderer.ts";
@@ -37,19 +33,8 @@ device.lost.then((info) => {
 
 const compositor = createCompositor(device, canvas);
 
-const initialProgram = videoPrograms[0];
-if (initialProgram === undefined) {
-  throw new Error("No video programs");
-}
-const state: CoreState = loadState(videoPrograms, postEffects) ?? {
-  clock: createClock(),
-  channels: Array.from({ length: CHANNEL_COUNT }, (_, i) =>
-    createChannel(initialProgram, i === 0 ? 1 : 0),
-  ),
-  layers: createLayers(CHANNEL_COUNT),
-  output: createOutput(),
-  ui: createUiChannel(),
-};
+const state: CoreState =
+  loadState(videoPrograms, postEffects) ?? restoreState(INITIAL_STATE, videoPrograms, postEffects);
 const { clock, channels, layers, output, ui } = state;
 startAutoSave(state);
 globalThis.addEventListener("keydown", (event) => {
