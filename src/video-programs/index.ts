@@ -14,6 +14,7 @@ import { popDots } from "./pop-dots.ts";
 import { pulsingFrame } from "./pulsing-frame.ts";
 import { ripples } from "./ripples.ts";
 import { scopeWave } from "./scope-wave.ts";
+import { snowMelt } from "./snow-melt.ts";
 import { sunburst } from "./sunburst.ts";
 import { text1, text2, text3 } from "./text.ts";
 import { tileWave } from "./tile-wave.ts";
@@ -39,6 +40,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   cloudBlobs,
   fallenLeaves,
   bonfire,
+  snowMelt,
   text1,
   text2,
   text3,
