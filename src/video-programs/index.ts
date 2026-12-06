@@ -14,6 +14,7 @@ import { harmonograph } from "./harmonograph.ts";
 import { isoBlocks } from "./iso-blocks.ts";
 import { lowPolyTerrain } from "./low-poly-terrain.ts";
 import { petalWind } from "./petal-wind.ts";
+import { plexus } from "./plexus.ts";
 import { polygonTunnel } from "./polygon-tunnel.ts";
 import { popDots } from "./pop-dots.ts";
 import { shrimpParty } from "./shrimp-party.ts";
@@ -55,6 +56,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   slicePanels,
   slicedSphere,
   checkerTwist,
+  plexus,
   text1,
   text2,
   text3,
