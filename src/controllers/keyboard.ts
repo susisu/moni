@@ -131,6 +131,7 @@ export type KeyboardController = {
 
 /**
  * Listens to the keyboard and operates the clock, the channels, the output, and the UI channel.
+ * Ignores the keys pressed with Control.
  *
  * - Space: tap tempo
  * - Left Shift (hold): nudge slower
@@ -505,6 +506,9 @@ export function startKeyboardController(
   };
 
   globalThis.addEventListener("keydown", (event) => {
+    if (event.ctrlKey) {
+      return;
+    }
     switch (event.code) {
       case "Space":
         // Prevents scrolling.

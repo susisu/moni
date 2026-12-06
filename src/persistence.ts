@@ -219,6 +219,21 @@ export function loadState(
   }
 }
 
+/** Writes the state to the clipboard as JSON in the same format as the local storage. */
+export function copyStateToClipboard(state: CoreState): void {
+  const json = JSON.stringify(toSavedState(state), undefined, 2);
+  navigator.clipboard.writeText(json).then(
+    () => {
+      // oxlint-disable-next-line no-console
+      console.info("Copied the state to the clipboard");
+    },
+    (error: unknown) => {
+      // oxlint-disable-next-line no-console
+      console.error("Failed to copy the state to the clipboard", error);
+    },
+  );
+}
+
 /** Writes the state to the local storage every second, when it has changed since the last write. */
 export function startAutoSave(state: CoreState): void {
   let lastJson: string | undefined = undefined;

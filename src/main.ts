@@ -14,7 +14,7 @@ import type { CoreState } from "./core/state.ts";
 import { createUiChannel, createUiChannelControls } from "./core/ui.ts";
 import { createFpsMeter } from "./fps-meter.ts";
 import { requestDevice } from "./gpu.ts";
-import { loadState, startAutoSave } from "./persistence.ts";
+import { copyStateToClipboard, loadState, startAutoSave } from "./persistence.ts";
 import { postEffects } from "./post-effects/index.ts";
 import { startTicker } from "./ticker.ts";
 import { createUiRenderer } from "./ui-renderer.ts";
@@ -52,6 +52,11 @@ const state: CoreState = loadState(videoPrograms, postEffects) ?? {
 };
 const { clock, channels, layers, output, ui } = state;
 startAutoSave(state);
+globalThis.addEventListener("keydown", (event) => {
+  if (event.code === "IntlRo" && event.ctrlKey && event.altKey && !event.repeat) {
+    copyStateToClipboard(state);
+  }
+});
 const keyboard = startKeyboardController(
   createClockControls(clock),
   createChannelControls(channels, layers, clock, videoPrograms, postEffects),
