@@ -1,4 +1,5 @@
 import type { VideoProgram } from "../video-program.ts";
+import { animeEye } from "./anime-eye.ts";
 import { arcRings } from "./arc-rings.ts";
 import { bonfire } from "./bonfire.ts";
 import { checkerTwist } from "./checker-twist.ts";
@@ -67,6 +68,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   windowTrails,
   giantCursor,
   keyboardWave,
+  animeEye,
   text1,
   text2,
   text3,
