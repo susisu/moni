@@ -13,6 +13,7 @@ import { fishSchool } from "./fish-school.ts";
 import { giantCursor } from "./giant-cursor.ts";
 import { harmonograph } from "./harmonograph.ts";
 import { isoBlocks } from "./iso-blocks.ts";
+import { keyboardWave } from "./keyboard-wave.ts";
 import { lowPolyTerrain } from "./low-poly-terrain.ts";
 import { paperLayers } from "./paper-layers.ts";
 import { petalWind } from "./petal-wind.ts";
@@ -65,6 +66,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   paperLayers,
   windowTrails,
   giantCursor,
+  keyboardWave,
   text1,
   text2,
   text3,
