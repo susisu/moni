@@ -13,6 +13,7 @@ import { fishSchool } from "./fish-school.ts";
 import { harmonograph } from "./harmonograph.ts";
 import { isoBlocks } from "./iso-blocks.ts";
 import { lowPolyTerrain } from "./low-poly-terrain.ts";
+import { paperLayers } from "./paper-layers.ts";
 import { petalWind } from "./petal-wind.ts";
 import { plexus } from "./plexus.ts";
 import { polygonTunnel } from "./polygon-tunnel.ts";
@@ -59,6 +60,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   checkerTwist,
   plexus,
   rollingCubes,
+  paperLayers,
   text1,
   text2,
   text3,
