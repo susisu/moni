@@ -5,6 +5,7 @@ import { dotMorph } from "./dot-morph.ts";
 import { harmonograph } from "./harmonograph.ts";
 import { isoBlocks } from "./iso-blocks.ts";
 import { lowPolyTerrain } from "./low-poly-terrain.ts";
+import { petalWind } from "./petal-wind.ts";
 import { polygonTunnel } from "./polygon-tunnel.ts";
 import { popDots } from "./pop-dots.ts";
 import { pulsingFrame } from "./pulsing-frame.ts";
@@ -31,6 +32,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   lowPolyTerrain,
   isoBlocks,
   triangleFlip,
+  petalWind,
   text1,
   text2,
   text3,
