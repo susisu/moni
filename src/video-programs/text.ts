@@ -1,19 +1,24 @@
 import "./text.css";
+import * as v from "valibot";
+
 import { appendDrawable, supportsHtmlInCanvas } from "../drawable.ts";
 import type { VideoProgram } from "../video-program.ts";
+import * as textParams from "./text/params.ts";
+import type { TextParams } from "./text/params.ts";
+
+/** Holds the params of a program. */
+type ParamsCell = {
+  current: TextParams;
+};
 
 type TextProgramOptions = {
   readonly id: string;
   readonly name: string;
-  readonly text: string;
-  /** The value of the CSS `font` property of the text. */
-  readonly font: string;
-  /** The value of the CSS `color` property of the text. */
-  readonly color: string;
+  readonly params: ParamsCell;
 };
 
-/** Makes a program that shows `text` in the center of the screen, over a transparent background. */
-function textProgram({ id, name, text, font, color }: TextProgramOptions): VideoProgram {
+/** Makes a program that shows a text in the center of the screen, over a transparent background. */
+function textProgram({ id, name, params }: TextProgramOptions): VideoProgram {
   return {
     id,
     name,
@@ -24,9 +29,13 @@ function textProgram({ id, name, text, font, color }: TextProgramOptions): Video
       }
       const element = document.createElement("div");
       element.className = "text";
-      element.style.font = font;
-      element.style.color = color;
-      element.textContent = text;
+      const apply = ({ text, font, color }: TextParams): void => {
+        element.style.font = font;
+        element.style.color = color;
+        element.textContent = text;
+      };
+      let applied = params.current;
+      apply(applied);
       await appendDrawable(screen, element);
 
       const source: GPUDrawElementImageSource = { source: element };
@@ -38,6 +47,10 @@ function textProgram({ id, name, text, font, color }: TextProgramOptions): Video
 
       return {
         encode: () => {
+          if (params.current !== applied) {
+            applied = params.current;
+            apply(applied);
+          }
           device.queue.drawElementImageToTexture(source, destination);
         },
         destroy: () => {
@@ -48,26 +61,36 @@ function textProgram({ id, name, text, font, color }: TextProgramOptions): Video
   };
 }
 
-export const text1 = textProgram({
-  id: "text-1",
-  name: "text1",
-  text: "Text 1",
-  font: "200px Futura",
-  color: "#fff",
+const text1Params: ParamsCell = { current: textParams.text1 };
+const text2Params: ParamsCell = { current: textParams.text2 };
+const text3Params: ParamsCell = { current: textParams.text3 };
+
+export const text1 = textProgram({ id: "text-1", name: "text1", params: text1Params });
+export const text2 = textProgram({ id: "text-2", name: "text2", params: text2Params });
+export const text3 = textProgram({ id: "text-3", name: "text3", params: text3Params });
+
+const textParamsSchema: v.GenericSchema<TextParams> = v.object({
+  text: v.string(),
+  font: v.string(),
+  color: v.string(),
 });
 
-export const text2 = textProgram({
-  id: "text-2",
-  name: "text2",
-  text: "Text 2",
-  font: "200px Futura",
-  color: "#fff",
+const textParamsModuleSchema = v.object({
+  text1: textParamsSchema,
+  text2: textParamsSchema,
+  text3: textParamsSchema,
 });
 
-export const text3 = textProgram({
-  id: "text-3",
-  name: "text3",
-  text: "Text 3",
-  font: "200px Futura",
-  color: "#fff",
+// On the Vite dev server, applies changes to `./text/params.ts` without reloading the page.
+import.meta.hot?.accept("./text/params.ts", (module) => {
+  const result = v.safeParse(textParamsModuleSchema, module);
+  if (!result.success) {
+    import.meta.hot?.invalidate(
+      "The exports of ./text/params.ts do not match those of the text programs",
+    );
+    return;
+  }
+  text1Params.current = result.output.text1;
+  text2Params.current = result.output.text2;
+  text3Params.current = result.output.text3;
 });
