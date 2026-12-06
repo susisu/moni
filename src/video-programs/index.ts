@@ -1,4 +1,5 @@
 import type { VideoProgram } from "../video-program.ts";
+import { arcRings } from "./arc-rings.ts";
 import { bonfire } from "./bonfire.ts";
 import { cloudBlobs } from "./cloud-blobs.ts";
 import { contourLines } from "./contour-lines.ts";
@@ -45,6 +46,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   deepGlow,
   crabParty,
   shrimpParty,
+  arcRings,
   text1,
   text2,
   text3,
