@@ -3,6 +3,7 @@ import { beatingHeart } from "./beating-heart.ts";
 import { bonfire } from "./bonfire.ts";
 import { cloudBlobs } from "./cloud-blobs.ts";
 import { contourLines } from "./contour-lines.ts";
+import { coralReef } from "./coral-reef.ts";
 import { dotMorph } from "./dot-morph.ts";
 import { fallenLeaves } from "./fallen-leaves.ts";
 import { harmonograph } from "./harmonograph.ts";
@@ -41,6 +42,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   fallenLeaves,
   bonfire,
   snowMelt,
+  coralReef,
   text1,
   text2,
   text3,
