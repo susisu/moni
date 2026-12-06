@@ -10,6 +10,7 @@ import { deepGlow } from "./deep-glow.ts";
 import { dotMorph } from "./dot-morph.ts";
 import { fallenLeaves } from "./fallen-leaves.ts";
 import { fishSchool } from "./fish-school.ts";
+import { giantCursor } from "./giant-cursor.ts";
 import { harmonograph } from "./harmonograph.ts";
 import { isoBlocks } from "./iso-blocks.ts";
 import { lowPolyTerrain } from "./low-poly-terrain.ts";
@@ -63,6 +64,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   rollingCubes,
   paperLayers,
   windowTrails,
+  giantCursor,
   text1,
   text2,
   text3,
