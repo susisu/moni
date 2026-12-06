@@ -28,6 +28,7 @@ import { text1, text2, text3 } from "./text.ts";
 import { triangleFlip } from "./triangle-flip.ts";
 import { voronoiCells } from "./voronoi-cells.ts";
 import { wavyStripes } from "./wavy-stripes.ts";
+import { windowTrails } from "./window-trails.ts";
 import { wireframeSolids } from "./wireframe-solids.ts";
 
 /** The video programs that a channel switches between, in order. */
@@ -61,6 +62,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   plexus,
   rollingCubes,
   paperLayers,
+  windowTrails,
   text1,
   text2,
   text3,
