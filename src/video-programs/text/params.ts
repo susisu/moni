@@ -7,19 +7,19 @@ export type TextParams = {
 };
 
 export const text1: TextParams = {
-  text: "Text 1",
-  font: "200px Futura",
+  text: "moni",
+  font: "200px Futura, 'Century Gothic', 'URW Gothic', sans-serif",
   color: "#fff",
 };
 
 export const text2: TextParams = {
-  text: "Text 2",
-  font: "200px Futura",
+  text: "<canvas>",
+  font: "120px 'M PLUS 1 Code', Menlo, monospace",
   color: "#fff",
 };
 
 export const text3: TextParams = {
-  text: "Text 3",
-  font: "200px Futura",
+  text: "navigator.gpu",
+  font: "120px 'M PLUS 1 Code', Menlo, monospace",
   color: "#fff",
 };
