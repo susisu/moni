@@ -221,17 +221,20 @@ const STRIDE = 0.3;
 const STEP = 0.06;
 const LIFT = 0.05;
 
-// A crab has a big claw on the side BIG_SIDE, as in clawVertex, and a small one on the other. On
-// each beat, after a delay, it raises its big claw in RAISE_UP beats, holds it until RAISE_HOLD
-// beats, and lowers it until RAISE_DOWN beats. The delay goes from 0 for the nearest places to
-// WAVE_DELAY beats for the farthest, so that the crabs raise their claws in a wave from near to
-// far, plus a random delay of up to MAX_JITTER beats for each crab.
+// A crab has a big claw on the side BIG_SIDE, as in clawVertex, and a small one on the other. It
+// opens its big claw to the side in RAISE_OPEN beats and raises it until RAISE_UP beats, holds it
+// until RAISE_HOLD beats, and lowers it straight until RAISE_DOWN beats, so that the claw is fully
+// up on each beat shifted by a delay. The delay goes by WAVE_DELAY beats from the nearest places to
+// the farthest, so that the crabs raise their claws in a wave from near to far, plus a random delay
+// by up to MAX_JITTER beats for each crab. Both are centered on the beat, so that the crabs are up
+// around the beat, some before it and some after it.
 const BIG_SIDE = 1u;
 const WAVE_DELAY = 0.15;
 const MAX_JITTER = 0.15;
-const RAISE_UP = 0.06;
-const RAISE_HOLD = 0.18;
-const RAISE_DOWN = 0.35;
+const RAISE_OPEN = 0.06;
+const RAISE_UP = 0.12;
+const RAISE_HOLD = 0.22;
+const RAISE_DOWN = 0.39;
 // The arm of the big claw is BIG_ARM times as long and thick as that of a small one, and its hand
 // is BIG_HAND times as large. The pincers are open by PINCER_OPEN rad, and the big one opens up to
 // RAISED_OPEN rad as it is raised.
@@ -292,6 +295,9 @@ struct Crab {
   front: vec3f,
   // How far it has walked from the middle, in m.
   walk: f32,
+  // How far its big claw is opened to the side on the way up, from 0 to 1. It is 0 while the claw
+  // is held and lowered, so that the claw goes straight back down.
+  open: f32,
   // How high its big claw is raised, from 0 to 1.
   raise: f32,
   shell: vec3f,
@@ -317,9 +323,12 @@ fn crab(slot: u32) -> Crab {
   let dash = min(abs(end - start) / SPEED, MAX_DASH * interval);
   let walk = mix(start, end, ramped(clamp((u - k) * interval / max(dash, 1e-3), 0.0, 1.0)));
 
-  let wave = WAVE_DELAY * (z - NEAR_PLACE) / (FAR_PLACE - NEAR_PLACE);
-  let since = fract(t - wave - MAX_JITTER * random(id, 6u));
-  let raise = smoothstep(0.0, RAISE_UP, since) * (1.0 - smoothstep(RAISE_HOLD, RAISE_DOWN, since));
+  let wave = WAVE_DELAY * ((z - NEAR_PLACE) / (FAR_PLACE - NEAR_PLACE) - 0.5);
+  let jitter = MAX_JITTER * (random(id, 6u) - 0.5);
+  let since = fract(t + RAISE_UP - wave - jitter);
+  let open = select(0.0, smoothstep(0.0, RAISE_OPEN, since), since < RAISE_HOLD);
+  let raise =
+    smoothstep(RAISE_OPEN, RAISE_UP, since) * (1.0 - smoothstep(RAISE_HOLD, RAISE_DOWN, since));
   // The golden ratio spreads the dull crabs evenly over the slots, so that close to DULL of the
   // crabs are dull even though there are few crabs.
   let dull = fract(f32(slot) * 0.618034) < DULL;
@@ -329,6 +338,7 @@ fn crab(slot: u32) -> Crab {
     vec3f(cos(yaw), 0.0, sin(yaw)),
     vec3f(sin(yaw), 0.0, -cos(yaw)),
     walk,
+    open,
     raise,
     rgb(select(SHELL, DULL_SHELL, dull)),
     rgb(select(LIMB, DULL_LIMB, dull)),
@@ -417,19 +427,28 @@ fn legVertex(c: Crab, leg: u32, w: u32) -> VertexOutput {
 }
 
 // A claw is an arm from the shell to the elbow, a short wrist, a palm, and two fingers that open
-// from the end of the palm. It is held with the hand across the front of the shell at rest, and
-// up beside it when raised.
+// from the end of the palm. It is held with the hand across the front of the shell at rest, out to
+// the side when opened, and up beside the shell when raised.
 fn clawVertex(c: Crab, side: u32, w: u32) -> VertexOutput {
   let s = select(-1.0, 1.0, side == 1u);
   let isBig = side == BIG_SIDE;
   let arm = select(1.0, BIG_ARM, isBig);
   let size = select(1.0, BIG_HAND, isBig);
+  let open = select(0.0, c.open, isBig);
   let raise = select(0.0, c.raise, isBig);
   let scale = arm * vec3f(s, 1.0, 1.0);
   let shoulder = vec3f(s * 0.13, BODY_Y, 0.15);
   // When raised, the claw leans back, away from the camera, so that it shows up on the screen.
-  let elbow = shoulder + scale * mix(vec3f(0.12, 0.04, 0.12), vec3f(0.12, 0.36, -0.08), raise);
-  let toward = scale * normalize(mix(vec3f(-1.0, 0.1, 0.35), vec3f(0.15, 1.0, -0.5), raise));
+  let elbow = shoulder + scale * mix(
+    mix(vec3f(0.12, 0.04, 0.12), vec3f(0.2, 0.08, 0.08), open),
+    vec3f(0.12, 0.36, -0.08),
+    raise,
+  );
+  let toward = scale * normalize(mix(
+    mix(vec3f(-1.0, 0.1, 0.35), vec3f(1.0, 0.2, 0.1), open),
+    vec3f(0.15, 1.0, -0.5),
+    raise,
+  ));
   let hand = elbow + 0.04 * toward;
   let wShoulder = onBody(c, shoulder);
   let wElbow = onBody(c, elbow);
