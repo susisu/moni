@@ -30,8 +30,8 @@ const ROUND = 0.12;
 // The flame is painted where a field is above the levels in red, orange, and the core color. The
 // field is how far a point is inside the outline in WIDTH px, but at most TIP times how far it is
 // below the tip in the height, and BOTTOM times how far it is above the bottom in ROUND times the
-// height. It is shifted by a noise that rises NOISE_RISE cells in a loop, by up to about
-// NOISE_AMOUNT near the base and more toward the tip. The noise repeats every NOISE_PERIOD cells of
+// height. It is shifted by a noise that rises NOISE_RISE cells in a loop, times NOISE_AMOUNT times
+// a weight from 0.3 at the base to 1.3 at the tip. The noise repeats every NOISE_PERIOD cells of
 // NOISE_CELL px vertically. The upper part of the flame also sways by up to SWAY px.
 const LEVELS = vec3f(0.0, 0.35, 0.65);
 const TIP = 1.5;
@@ -41,6 +41,10 @@ const NOISE_PERIOD = 16;
 const NOISE_RISE = 32.0;
 const NOISE_AMOUNT = 0.5;
 const SWAY = 40.0;
+// The largest absolute value of the noise, which is 1.5 times that of the Perlin noise.
+const NOISE_MAX = 1.07;
+// The change of the field over a pixel, which is about the width of the anti-aliased edges.
+const FLAME_AA = 0.006;
 // The glow around the flame is a Gaussian of GLOW_RADIUS px around a point GLOW_CENTER times the
 // height above the base, which mixes the sky with GLOW by up to GLOW_STRENGTH.
 const GLOW_RADIUS = 500.0;
@@ -52,20 +56,37 @@ const GLOW_STRENGTH = 0.9;
 const SURGE = 0.25;
 const GLOW_SURGE = 1.2;
 
-// SPARKS sparks keep rising, of which LOW_SPARKS of all with intensity = 0 to all with
-// intensity = 1 are shown. A spark rises from a random place in the lower half of the flame, by
-// MIN_SPARK_RISE to MAX_SPARK_RISE px in its life, which is 1 to 2 beats. It turns from the core
-// color to red and fades out.
-const SPARKS = 40u;
+// The sparks rise in SPARK_LAYERS layers at different speeds. In each layer, they are on a grid of
+// cells of SPARK_CELL px within SPARK_WIDTH times WIDTH from the center of the flame, at most one
+// in each, which rises by a whole number of rows in a loop and repeats every as many rows. A cell
+// has a spark with a probability of SPARK_DENSITY times a fraction from LOW_SPARKS with
+// intensity = 0 to 1 with intensity = 1. A spark is shown from a random height in the lower half
+// of the flame up by MIN_SPARK_RISE to MAX_SPARK_RISE px, drifting by up to SPARK_DRIFT px on each
+// side, and turns from the core color to red and fades out on the way.
+const SPARK_LAYERS = 2u;
+const SPARK_CELL = 60.0;
+const SPARK_DENSITY = 0.35;
 const LOW_SPARKS = 0.3;
 const SPARK_RADIUS = 3.0;
+const SPARK_WIDTH = 0.7;
 const MIN_SPARK_RISE = 400.0;
 const MAX_SPARK_RISE = 900.0;
-// On each beat, BURST more sparks rise from the flame to around the top of the screen, spreading
-// out by up to BURST_SPREAD px on each side, and fade out in BURST_BEATS.
-const BURST = 30u;
-const BURST_SPREAD = 400.0;
+const SPARK_DRIFT = 9.0;
+// On each beat, more sparks rise to around the top of the screen and fade out in BURST_BEATS. They
+// start from a grid of BURST_COLUMNS by BURST_ROWS cells within BURST_WIDTH times WIDTH from the
+// center of the flame and from LOWEST_BURST to HIGHEST_BURST times its height above its base, at
+// most one in each with a probability of BURST_DENSITY times the same fraction as the sparks that
+// keep rising. The grid widens by up to BURST_SPREAD px on each side, and each column of it rises
+// by a random factor from MIN_REACH to 1 times BASE px.
 const BURST_BEATS = 0.8;
+const BURST_COLUMNS = 12.0;
+const BURST_ROWS = 8.0;
+const BURST_WIDTH = 0.5;
+const LOWEST_BURST = 0.3;
+const HIGHEST_BURST = 0.8;
+const BURST_DENSITY = 0.4;
+const BURST_SPREAD = 400.0;
+const MIN_REACH = 0.6;
 
 // The snowflakes are in SNOW_LAYERS layers. In each layer, they are on a grid of cells, at most one
 // in each, and fall by a whole number of times the height of the screen in a loop. Each of them
@@ -117,6 +138,21 @@ fn perlin(p: vec2f, period: i32, seed: u32) -> f32 {
   return mix(mix(corners[0], corners[1], s.x), mix(corners[2], corners[3], s.x), s.y);
 }
 
+// The field of the flame without the noise at x px away from its center horizontally and v times
+// its height above its base.
+fn flameShape(x: f32, v: f32) -> f32 {
+  let shape = select(
+    pow(max(1.0 - v, 1e-6), 0.7),
+    sqrt(max(1.0 - (v / ROUND) * (v / ROUND), 0.0)),
+    v < 0.0,
+  );
+  return min(shape - x / WIDTH, min((1.0 - v) * TIP, (v / ROUND + 1.0) * BOTTOM));
+}
+
+fn noiseWeight(v: f32) -> f32 {
+  return NOISE_AMOUNT * (0.3 + max(v, 0.0));
+}
+
 fn flame(p: vec2f, height: f32) -> f32 {
   let t = params.t;
   let x = p.x - SIZE.x / 2.0;
@@ -125,17 +161,19 @@ fn flame(p: vec2f, height: f32) -> f32 {
   let q = vec2f(x, h - NOISE_RISE * NOISE_CELL * t / LOOP_BEATS) / NOISE_CELL;
   let noise = perlin(q, NOISE_PERIOD, 0u) + 0.5 * perlin(2.0 * q, 2 * NOISE_PERIOD, 1u);
   let sway = SWAY * max(v, 0.0) * sin(TAU * 4.0 * t / LOOP_BEATS + h / 300.0);
-  let shape = select(
-    pow(max(1.0 - v, 1e-6), 0.7),
-    sqrt(max(1.0 - (v / ROUND) * (v / ROUND), 0.0)),
-    v < 0.0,
-  );
-  let inside = min(shape - abs(x - sway) / WIDTH, min((1.0 - v) * TIP, (v / ROUND + 1.0) * BOTTOM));
-  return inside + NOISE_AMOUNT * noise * (0.3 + max(v, 0.0));
+  return flameShape(abs(x - sway), v) + noiseWeight(v) * noise;
 }
 
-fn coverage(f: f32, level: f32, w: f32) -> f32 {
-  return clamp((f - level) / w + 0.5, 0.0, 1.0);
+// Whether p can be in the flame, from the largest field there with any noise and sway.
+fn nearFlame(p: vec2f, height: f32) -> bool {
+  let v = (BASE - p.y) / height;
+  let x = max(abs(p.x - SIZE.x / 2.0) - SWAY * max(v, 0.0), 0.0);
+  return flameShape(x, v) + noiseWeight(v) * NOISE_MAX > LEVELS.x - FLAME_AA;
+}
+
+// How much of the pixel with the field f is above the level.
+fn coverage(f: f32, level: f32) -> f32 {
+  return clamp((f - level) / FLAME_AA + 0.5, 0.0, 1.0);
 }
 
 fn disc(p: vec2f, center: vec2f, radius: f32) -> f32 {
@@ -177,60 +215,99 @@ fn snow(p: vec2f) -> f32 {
   return cover;
 }
 
+// The number of rows that a layer of sparks rises in a loop.
+fn sparkRows(layer: u32) -> f32 {
+  return select(80.0, 120.0, layer == 1u);
+}
+
+// The color of the sparks at p and how much they cover it.
+fn sparks(p: vec2f, height: f32) -> vec4f {
+  let t = params.t;
+  let density = SPARK_DENSITY * mix(LOW_SPARKS, 1.0, params.intensity);
+  var result = vec4f(0.0);
+  for (var i = 0u; i < SPARK_LAYERS; i++) {
+    let rows = sparkRows(i);
+    let offset = rows * SPARK_CELL * t / LOOP_BEATS;
+    let q = vec2f(p.x - SIZE.x / 2.0, p.y + offset);
+    let cell = vec2i(floor(q / SPARK_CELL));
+    if (abs(f32(cell.x) + 0.5) * SPARK_CELL > WIDTH * SPARK_WIDTH) {
+      continue;
+    }
+    let id = hash(bitcast<u32>(cell.x) + hash(u32(wrap(cell.y, i32(rows))) + hash(20u + i)));
+    if (random(id, 0u) >= density) {
+      continue;
+    }
+    let anchor = (vec2f(cell) + 0.2 + 0.6 * vec2f(random(id, 1u), random(id, 2u))) * SPARK_CELL;
+    let start = 0.5 * height * random(id, 3u);
+    let rise = mix(MIN_SPARK_RISE, MAX_SPARK_RISE, random(id, 4u));
+    let a = (BASE - (anchor.y - offset) - start) / rise;
+    if (a < 0.0 || a >= 1.0) {
+      continue;
+    }
+    let center = anchor + vec2f(SPARK_DRIFT * sin(TAU * (1.5 * a + random(id, 5u))), 0.0);
+    let cover = (1.0 - a) * disc(q, center, SPARK_RADIUS);
+    if (cover > result.a) {
+      result = vec4f(mix(rgb(CORE), rgb(RED), a), cover);
+    }
+  }
+  return result;
+}
+
+// The color of the sparks that burst on the beat at p and how much they cover it.
+fn burst(p: vec2f, height: f32) -> vec4f {
+  let t = params.t;
+  let a = (t - floor(t)) / BURST_BEATS;
+  if (a >= 1.0) {
+    return vec4f(0.0);
+  }
+  let halfWidth = WIDTH * BURST_WIDTH + BURST_SPREAD * a;
+  let column = floor((p.x - SIZE.x / 2.0 + halfWidth) / (2.0 * halfWidth) * BURST_COLUMNS);
+  if (column < 0.0 || column >= BURST_COLUMNS) {
+    return vec4f(0.0);
+  }
+  let columnId = hash(u32(column) + hash(30u + u32(floor(t))));
+  let rise = BASE * mix(MIN_REACH, 1.0, random(columnId, 0u)) * (1.0 - (1.0 - a) * (1.0 - a));
+  let lowest = LOWEST_BURST * height;
+  let rowHeight = (HIGHEST_BURST - LOWEST_BURST) * height / BURST_ROWS;
+  let row = floor((BASE - p.y - rise - lowest) / rowHeight);
+  if (row < 0.0 || row >= BURST_ROWS) {
+    return vec4f(0.0);
+  }
+  let id = hash(u32(row) + hash(columnId));
+  if (random(id, 0u) >= BURST_DENSITY * mix(LOW_SPARKS, 1.0, params.intensity)) {
+    return vec4f(0.0);
+  }
+  let center = vec2f(
+    SIZE.x / 2.0 + ((column + 0.2 + 0.6 * random(id, 1u)) / BURST_COLUMNS * 2.0 - 1.0) * halfWidth,
+    BASE - lowest - (row + 0.2 + 0.6 * random(id, 2u)) * rowHeight - rise,
+  );
+  return vec4f(mix(rgb(CORE), rgb(RED), a), (1.0 - a) * disc(p, center, SPARK_RADIUS));
+}
+
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let p = position.xy;
   let t = params.t;
   let u = t - floor(t);
   let surge = sin(PI * sqrt(u));
   let height = mix(LOW_HEIGHT, HIGH_HEIGHT, params.intensity) * (1.0 + SURGE * surge);
-  let base = vec2f(SIZE.x / 2.0, BASE);
 
   var c = mix(rgb(SKY_TOP), rgb(SKY_BOTTOM), p.y / SIZE.y);
-  let glowRadius = GLOW_RADIUS * (1.0 + GLOW_SURGE * surge);
-  let glow = length(p - base + vec2f(0.0, GLOW_CENTER * height)) / glowRadius;
+  let glowCenter = vec2f(SIZE.x / 2.0, BASE - GLOW_CENTER * height);
+  let glow = length(p - glowCenter) / (GLOW_RADIUS * (1.0 + GLOW_SURGE * surge));
   c = mix(c, rgb(GLOW), GLOW_STRENGTH * exp(-glow * glow));
   c = mix(c, SNOW, snow(p));
 
-  let f = flame(p, height);
-  let w = max(fwidth(f), 1e-4);
-  c = mix(c, rgb(RED), coverage(f, LEVELS.x, w));
-  c = mix(c, rgb(ORANGE), coverage(f, LEVELS.y, w));
-  c = mix(c, rgb(CORE), coverage(f, LEVELS.z, w));
-
-  let sparks = mix(LOW_SPARKS, 1.0, params.intensity);
-  for (var i = 0u; i < SPARKS; i++) {
-    if (random(i, 10u) >= sparks) {
-      continue;
-    }
-    let lives = 8.0 + 4.0 * f32(hash(i + hash(11u)) % 3u);
-    let age = t * lives / LOOP_BEATS + random(i, 12u);
-    let life = hash(i + hash(u32(floor(age) % lives)));
-    let a = fract(age);
-    let start = vec2f(
-      (2.0 * random(life, 0u) - 1.0) * WIDTH * 0.7,
-      -0.5 * height * random(life, 1u),
-    );
-    let rise = mix(MIN_SPARK_RISE, MAX_SPARK_RISE, random(life, 2u)) * a;
-    let drift = 40.0 * sin(TAU * (1.5 * a + random(life, 3u)));
-    let center = base + start + vec2f(drift, -rise);
-    c = mix(c, mix(rgb(CORE), rgb(RED), a), (1.0 - a) * disc(p, center, SPARK_RADIUS));
+  if (nearFlame(p, height)) {
+    let f = flame(p, height);
+    c = mix(c, rgb(RED), coverage(f, LEVELS.x));
+    c = mix(c, rgb(ORANGE), coverage(f, LEVELS.y));
+    c = mix(c, rgb(CORE), coverage(f, LEVELS.z));
   }
 
-  let beat = u32(floor(t));
-  let a = u / BURST_BEATS;
-  if (a < 1.0) {
-    for (var i = 0u; i < BURST; i++) {
-      let id = hash(beat * BURST + i);
-      let start = vec2f(
-        (2.0 * random(id, 0u) - 1.0) * WIDTH * 0.5,
-        -height * mix(0.3, 0.8, random(id, 1u)),
-      );
-      let reach = (BASE + start.y) * mix(0.7, 1.0, random(id, 2u));
-      let spread = (2.0 * random(id, 3u) - 1.0) * BURST_SPREAD * a;
-      let center = base + start + vec2f(spread, -reach * (1.0 - (1.0 - a) * (1.0 - a)));
-      c = mix(c, mix(rgb(CORE), rgb(RED), a), (1.0 - a) * disc(p, center, SPARK_RADIUS));
-    }
-  }
+  let spark = sparks(p, height);
+  c = mix(c, spark.rgb, spark.a);
+  let burstSpark = burst(p, height);
+  c = mix(c, burstSpark.rgb, burstSpark.a);
   return vec4f(c, 1.0);
 }
 `;
@@ -239,7 +316,7 @@ fn snow(p: vec2f) -> f32 {
  * A large bonfire at the center of a winter night, in flat layers of red, orange, and yellow that
  * keep flickering, with a warm glow around it, sparks rising, and snow falling. On each beat, the
  * flame flares up, the glow spreads over the screen, and a burst of sparks rises to the top. The
- * macro is how high the flame is and how many sparks keep rising.
+ * macro is how high the flame is and how many sparks and snowflakes there are.
  */
 export const bonfire: VideoProgram = fullscreenShaderProgram({
   id: "bonfire",
