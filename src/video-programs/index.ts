@@ -1,5 +1,6 @@
 import type { VideoProgram } from "../video-program.ts";
 import { beatingHeart } from "./beating-heart.ts";
+import { bonfire } from "./bonfire.ts";
 import { cloudBlobs } from "./cloud-blobs.ts";
 import { contourLines } from "./contour-lines.ts";
 import { dotMorph } from "./dot-morph.ts";
@@ -37,6 +38,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   petalWind,
   cloudBlobs,
   fallenLeaves,
+  bonfire,
   text1,
   text2,
   text3,
