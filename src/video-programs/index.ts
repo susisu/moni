@@ -1,5 +1,4 @@
 import type { VideoProgram } from "../video-program.ts";
-import { beatingHeart } from "./beating-heart.ts";
 import { bonfire } from "./bonfire.ts";
 import { cloudBlobs } from "./cloud-blobs.ts";
 import { contourLines } from "./contour-lines.ts";
@@ -15,16 +14,11 @@ import { lowPolyTerrain } from "./low-poly-terrain.ts";
 import { petalWind } from "./petal-wind.ts";
 import { polygonTunnel } from "./polygon-tunnel.ts";
 import { popDots } from "./pop-dots.ts";
-import { pulsingFrame } from "./pulsing-frame.ts";
-import { ripples } from "./ripples.ts";
-import { scopeWave } from "./scope-wave.ts";
 import { shrimpParty } from "./shrimp-party.ts";
 import { snowMelt } from "./snow-melt.ts";
 import { sunburst } from "./sunburst.ts";
 import { text1, text2, text3 } from "./text.ts";
-import { tileWave } from "./tile-wave.ts";
 import { triangleFlip } from "./triangle-flip.ts";
-import { triangleRing } from "./triangle-ring.ts";
 import { wavyStripes } from "./wavy-stripes.ts";
 import { wireframeSolids } from "./wireframe-solids.ts";
 
@@ -54,12 +48,4 @@ export const videoPrograms: readonly VideoProgram[] = [
   text1,
   text2,
   text3,
-
-  // The programs below are to be removed.
-  triangleRing,
-  tileWave,
-  beatingHeart,
-  scopeWave,
-  pulsingFrame,
-  ripples,
 ];
