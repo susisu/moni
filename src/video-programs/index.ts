@@ -1,6 +1,7 @@
 import type { VideoProgram } from "../video-program.ts";
 import { arcRings } from "./arc-rings.ts";
 import { bonfire } from "./bonfire.ts";
+import { checkerTwist } from "./checker-twist.ts";
 import { cloudBlobs } from "./cloud-blobs.ts";
 import { contourLines } from "./contour-lines.ts";
 import { coralReef } from "./coral-reef.ts";
@@ -53,6 +54,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   voronoiCells,
   slicePanels,
   slicedSphere,
+  checkerTwist,
   text1,
   text2,
   text3,
