@@ -6,6 +6,7 @@ import { contourLines } from "./contour-lines.ts";
 import { coralReef } from "./coral-reef.ts";
 import { dotMorph } from "./dot-morph.ts";
 import { fallenLeaves } from "./fallen-leaves.ts";
+import { fishSchool } from "./fish-school.ts";
 import { harmonograph } from "./harmonograph.ts";
 import { isoBlocks } from "./iso-blocks.ts";
 import { lowPolyTerrain } from "./low-poly-terrain.ts";
@@ -43,6 +44,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   bonfire,
   snowMelt,
   coralReef,
+  fishSchool,
   text1,
   text2,
   text3,
