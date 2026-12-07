@@ -5,11 +5,11 @@ export const INITIAL_STATE: SavedState = {
   bpm: 120,
   channels: [
     {
-      program: "contour-lines",
+      program: "coral-reef",
       opacity: 1,
       blendMode: "screen",
       easing: { curve: "inOut", strength: 0, segmentBeats: 8 },
-      macro: 0,
+      macro: 1,
       postEffectSlots: [
         { postEffect: null, enabled: false },
         { postEffect: null, enabled: false },
@@ -17,23 +17,11 @@ export const INITIAL_STATE: SavedState = {
       ],
     },
     {
-      program: "harmonograph",
-      opacity: 0,
+      program: "fish-school",
+      opacity: 1,
       blendMode: "screen",
       easing: { curve: "inOut", strength: 0, segmentBeats: 8 },
-      macro: 0,
-      postEffectSlots: [
-        { postEffect: null, enabled: false },
-        { postEffect: null, enabled: false },
-        { postEffect: null, enabled: false },
-      ],
-    },
-    {
-      program: "polygon-tunnel",
-      opacity: 0,
-      blendMode: "screen",
-      easing: { curve: "inOut", strength: 0, segmentBeats: 8 },
-      macro: 0,
+      macro: 1,
       postEffectSlots: [
         { postEffect: null, enabled: false },
         { postEffect: null, enabled: false },
@@ -44,6 +32,18 @@ export const INITIAL_STATE: SavedState = {
       program: "text-1",
       opacity: 1,
       blendMode: "screen",
+      easing: { curve: "inOut", strength: 0, segmentBeats: 8 },
+      macro: 0,
+      postEffectSlots: [
+        { postEffect: null, enabled: false },
+        { postEffect: null, enabled: false },
+        { postEffect: null, enabled: false },
+      ],
+    },
+    {
+      program: "anime-eye",
+      opacity: 1,
+      blendMode: "add",
       easing: { curve: "inOut", strength: 0, segmentBeats: 8 },
       macro: 0,
       postEffectSlots: [
