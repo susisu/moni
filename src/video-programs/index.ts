@@ -1,6 +1,7 @@
 import type { VideoProgram } from "../video-program.ts";
 import { animeEye } from "./anime-eye.ts";
 import { arcRings } from "./arc-rings.ts";
+import { bathEggplants } from "./bath-eggplants.ts";
 import { blackHole } from "./black-hole.ts";
 import { bonfire } from "./bonfire.ts";
 import { checkerTwist } from "./checker-twist.ts";
@@ -79,6 +80,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   animeEye,
   blackHole,
   gummyBlocks,
+  bathEggplants,
   text1,
   text2,
   text3,
