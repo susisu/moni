@@ -13,6 +13,7 @@ import { dotMorph } from "./dot-morph.ts";
 import { fallenLeaves } from "./fallen-leaves.ts";
 import { fishSchool } from "./fish-school.ts";
 import { giantCursor } from "./giant-cursor.ts";
+import { hallucigenia } from "./hallucigenia.ts";
 import { harmonograph } from "./harmonograph.ts";
 import { isoBlocks } from "./iso-blocks.ts";
 import { keyboardWave } from "./keyboard-wave.ts";
@@ -71,6 +72,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   keyboardWave,
   animeEye,
   clione,
+  hallucigenia,
   text1,
   text2,
   text3,
