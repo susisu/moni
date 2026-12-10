@@ -14,6 +14,7 @@ import { dotMorph } from "./dot-morph.ts";
 import { fallenLeaves } from "./fallen-leaves.ts";
 import { fishSchool } from "./fish-school.ts";
 import { giantCursor } from "./giant-cursor.ts";
+import { gummyBlocks } from "./gummy-blocks.ts";
 import { hallucigenia } from "./hallucigenia.ts";
 import { harmonograph } from "./harmonograph.ts";
 import { isoBlocks } from "./iso-blocks.ts";
@@ -77,6 +78,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   nixieTubes,
   animeEye,
   blackHole,
+  gummyBlocks,
   text1,
   text2,
   text3,
