@@ -1,6 +1,7 @@
 import type { VideoProgram } from "../video-program.ts";
 import { animeEye } from "./anime-eye.ts";
 import { arcRings } from "./arc-rings.ts";
+import { blackHole } from "./black-hole.ts";
 import { bonfire } from "./bonfire.ts";
 import { checkerTwist } from "./checker-twist.ts";
 import { clione } from "./clione.ts";
@@ -75,6 +76,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   keyboardWave,
   nixieTubes,
   animeEye,
+  blackHole,
   text1,
   text2,
   text3,
