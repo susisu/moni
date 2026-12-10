@@ -69,6 +69,13 @@ const WHITE_SHADE = 60.0;
 // is out of it.
 const LOWER_SAG = 590.0;
 const LOWEST_AT = 0.42;
+// The crease is a line CREASE_GAP px above the line of the lid, along it from CREASE_START px to
+// CREASE_END px across the turned ellipse from the center of the iris. It is CREASE_WIDTH px thick
+// in the middle and thins to nothing toward its ends.
+const CREASE_GAP = 35.0;
+const CREASE_START = -500.0;
+const CREASE_END = -170.0;
+const CREASE_WIDTH = 14.0;
 // The lashes flick out of the lid near the outer corner. Each is an arc from its base to its tip
 // that bulges up by its bend px, and thins from its width px at the base to nothing at the tip.
 const LASH_BASES = array(vec2f(1460.0, 310.0), vec2f(1520.0, 380.0), vec2f(1548.0, 452.0));
@@ -206,7 +213,7 @@ fn shake(t: f32, phase: f32) -> vec2f {
   iris = mix(iris, PUPIL, pupil);
   c = mix(c, iris, inside(inIris - 1.0));
 
-  // The skin is out of the eye, and the lid and the lashes are black over it.
+  // The skin is out of the eye, and the lid, the crease, and the lashes are black over it.
   let inner = vec2f(-LID_RADII.x * sqrt(1.0 - pow(INNER_END / LID_RADII.y, 2.0)), -INNER_END);
   let outer = vec2f(LID_RADII.x * sqrt(1.0 - pow(OUTER_END / LID_RADII.y, 2.0)), -OUTER_END);
   let between = clamp((q.x - inner.x) / (outer.x - inner.x), 0.0, 1.0);
@@ -215,6 +222,12 @@ fn shake(t: f32, phase: f32) -> vec2f {
     + LOWER_SAG * 2.0 * sqrt(stretched * (1.0 - stretched));
   c = mix(SKIN, c, inside(-belowLid) * inside(q.y - lowerEdge));
   c = mix(c, LID, inside(belowLid) * (1.0 - inside(thickness + belowLid)) * onLid);
+  let creaseAlong = (q.x - CREASE_START) / (CREASE_END - CREASE_START);
+  let creaseHalf = CREASE_WIDTH * 2.0 * creaseAlong * (1.0 - creaseAlong);
+  let crease = inside(abs(belowLid + thickness + CREASE_GAP) - creaseHalf)
+    * inside(-creaseAlong)
+    * inside(creaseAlong - 1.0);
+  c = mix(c, LID, crease);
   var lashes = 0.0;
   for (var i = 0u; i < 3u; i++) {
     lashes = max(lashes, lash(p, LASH_BASES[i], LASH_TIPS[i], LASH_BENDS[i], LASH_WIDTHS[i]));
@@ -246,13 +259,13 @@ fn shake(t: f32, phase: f32) -> vec2f {
 
 /**
  * A close-up of an eye drawn as in anime: a tall iris in tones from brown to red, lighter toward
- * the bottom, under a thick black line of the upper lid that curves around it, with lashes flicking
- * out near the outer corner. White highlights keep shaking a little, as if the eye were moist, and
- * the view slowly zooms in toward the pupil through the loop. On each beat, a sparkle grows from
- * the large highlight and the iris lightens. The pupil fades to half transparent through the loop,
- * less toward its edge, and the screen fades to white toward its edges. The macro is how much the
- * highlights glitter: how much they shake and how large the sparkle is, which is not there with the
- * macro at 0.
+ * the bottom, under a thick black line of the upper lid that curves around it, with a short crease
+ * above it near the inner corner and lashes flicking out near the outer corner. White highlights
+ * keep shaking a little, as if the eye were moist, and the view slowly zooms in toward the pupil
+ * through the loop. On each beat, a sparkle grows from the large highlight and the iris lightens.
+ * The pupil fades to half transparent through the loop, less toward its edge, and the screen fades
+ * to white toward its edges. The macro is how much the highlights glitter: how much they shake and
+ * how large the sparkle is, which is not there with the macro at 0.
  */
 export const animeEye: VideoProgram = fullscreenShaderProgram({
   id: "anime-eye",
