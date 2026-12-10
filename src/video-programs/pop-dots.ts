@@ -58,23 +58,36 @@ fn backOut(x: f32) -> f32 {
   return 1.0 + (s + 1.0) * y * y * y + s * y * y;
 }
 
+// backOut increases up to x = PEAK, where it is at its largest.
+const PEAK = 0.5801;
+
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let t = params.t;
   let beat = i32(floor(t));
 
-  // From the oldest beat to the latest, each dot is painted over the earlier ones.
-  var c = color(beat - LAYERS);
-  for (var age = LAYERS - 1; age >= 0; age--) {
+  // From the latest beat to the oldest, each dot is painted under the later ones, until the pixel
+  // is fully covered.
+  var c = vec3f(0.0);
+  var rest = 1.0;
+  for (var age = 0; age < LAYERS; age++) {
     let b = beat - age;
     let base = color(b);
     var tones = array(base, mix(base, vec3f(1.0), TINT), mix(base, vec3f(0.0), SHADE));
     // In the frame where the dots of the beat stay still.
     let q = position.xy - VELOCITY * (t - f32(b));
-    let cell = vec2i(floor(q / CELL));
-    // Even with the overshoot, a dot reaches less than 2 cells beyond its own cell.
-    for (var dy = -2; dy <= 2; dy++) {
-      for (var dx = -2; dx <= 2; dx++) {
-        let n = cell + vec2i(dx, dy);
+    // How far from the pixel the center of a dot of the beat that covers it can be now.
+    let reach = MAX_RADIUS * CELL * backOut(min((t - f32(b)) / POP_BEATS, PEAK)) + 0.5;
+    let lo = vec2i(floor((q - reach) / CELL));
+    let hi = vec2i(floor((q + reach) / CELL));
+    // Among the dots of a beat, the dot of a lower cell, or of a cell to the right in the same row,
+    // is over the other.
+    for (var ny = hi.y; ny >= lo.y; ny--) {
+      for (var nx = hi.x; nx >= lo.x; nx--) {
+        let n = vec2i(nx, ny);
+        let d = max(abs(q - (vec2f(n) + 0.5) * CELL) - 0.5 * CELL, vec2f(0.0));
+        if (dot(d, d) >= reach * reach) {
+          continue;
+        }
         // The dots repeat every 8 beats with the loop.
         let h = pcg4d(vec4u(bitcast<vec2u>(n), u32(((b % 8) + 8) % 8), 0u));
         let r = vec4f(h >> vec4u(8u)) / 16777216.0;
@@ -83,11 +96,15 @@ fn backOut(x: f32) -> f32 {
         let progress = clamp((t - start) / POP_BEATS, 0.0, 1.0);
         let radius = mix(MIN_RADIUS, MAX_RADIUS, r.z) * CELL * backOut(progress);
         let coverage = select(0.0, clamp(radius - length(q - center) + 0.5, 0.0, 1.0), radius > 0.0);
-        c = mix(c, tones[(h.x ^ h.z) % 3u], coverage);
+        c += rest * coverage * tones[(h.x ^ h.z) % 3u];
+        rest *= 1.0 - coverage;
+        if (rest == 0.0) {
+          return vec4f(c, 1.0);
+        }
       }
     }
   }
-  return vec4f(c, 1.0);
+  return vec4f(c + rest * color(beat - LAYERS), 1.0);
 }
 `;
 
