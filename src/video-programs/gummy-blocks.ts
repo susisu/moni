@@ -51,22 +51,22 @@ const WAVES = WAVE_ANGLES.map((angle, index) => ({
 
 // When the crest of a wave reaches a block, it squashes down by up to SQUASHES of its height by the
 // macro times the size of the wave, and leans the way of the wave by LEAN of that, LEAN_LAG beats
-// later, in JIGGLE_CYCLES a beat dying away in JIGGLE_DECAY beats, and stops after JIGGLE_BEATS.
-// The LAST_WAVE-th wave squashes them by SHAKES by the macro instead.
-const SQUASHES: readonly [number, number] = [0.1, 0.25];
+// later, in JIGGLE_CYCLES a beat dying away in JIGGLE_DECAYS beats by the macro, and stops after
+// JIGGLE_BEATS. The LAST_WAVE-th wave squashes them by SHAKES by the macro instead.
+const SQUASHES: readonly [number, number] = [0.12, 0.4];
 const LEAN = 0.8;
 const LEAN_LAG = 0.06;
-const JIGGLE_CYCLES = 2;
-const JIGGLE_DECAY = 0.25;
-const JIGGLE_BEATS = 1.5;
-const SHAKES: readonly [number, number] = [0.3, 0.45];
+const JIGGLE_CYCLES: readonly [number, number] = [2.5, 1.5];
+const JIGGLE_DECAYS: readonly [number, number] = [0.2, 0.4];
+const JIGGLE_BEATS = 2.5;
+const SHAKES: readonly [number, number] = [0.25, 0.5];
 
 function mix(a: number, b: number, x: number): number {
   return a + (b - a) * x;
 }
 
-function jiggle(dt: number): number {
-  return dt >= 0 ? Math.exp(-dt / JIGGLE_DECAY) * Math.sin(TAU * JIGGLE_CYCLES * dt) : 0;
+function jiggle(dt: number, cycles: number, decay: number): number {
+  return dt >= 0 ? Math.exp(-dt / decay) * Math.sin(TAU * cycles * dt) : 0;
 }
 
 function wgslVec2(v: readonly number[]): string {
@@ -117,9 +117,9 @@ const BLOCK_XZ = array(${BLOCKS.map(({ x, z }) => wgslVec2([x, z])).join(", ")})
 const BLOCK_COLORS = array(0u, 1u, 0u, 1u, 0u, 1u, 0u, 1u);
 
 
-// The water rises at the crest of a wave by HEIGHTS by the macro times the size of the wave, about
-// CREST wide, and is lighter where it is over LIGHT_FROM high. Behind the crest is foam, thinning
-// out over TRAILS by the macro times the size of the wave, or over LAST_TRAIL for the last wave,
+// The water rises at the crest of a wave by HEIGHT times the size of the wave, about CREST wide,
+// and is lighter where it is over LIGHT_FROM high. Behind the crest is foam, thinning out over
+// TRAIL times the size of the wave, or over LAST_TRAIL for the last wave,
 // which goes away from FADE_FROM of the way through the wave.
 const WAVE_WAYS = array(${WAVES.map(({ wayX, wayZ }) => wgslVec2([wayX, wayZ])).join(", ")});
 const WAVE_SIZES = array(${WAVES.map(({ size }) => size.toFixed(4)).join(", ")});
@@ -128,10 +128,10 @@ const WAVE_BEATS = ${WAVE_BEATS}.0;
 const WAVE_FROM = ${WAVE_FROM}.0;
 const CREST_WAVE = ${CREST_WAVE};
 const LAST_WAVE = ${LAST_WAVE}u;
-const HEIGHTS = vec2f(0.15, 0.4);
+const HEIGHT = 0.4;
 const CREST = 1.2;
 const LIGHT_FROM = 0.06;
-const TRAILS = vec2f(1.5, 4.0);
+const TRAIL = 4.0;
 const FADE_FROM = 0.6;
 const LAST_TRAIL = 30.0;
 
@@ -163,7 +163,6 @@ const MISS = 1e6;
 // How far each block is squashed and leaned along x and z in xyz of moves.
 struct Params {
   t: f32,
-  strength: f32,
   moves: array<vec4f, ${BLOCKS.length}>,
 }
 
@@ -292,7 +291,7 @@ fn waveFrom(b: f32, t: f32) -> Wave {
   let index = u32((b - LOOP_BEATS * floor(b / LOOP_BEATS)) / WAVE_EVERY);
   let last = index == LAST_WAVE;
   let size = WAVE_SIZES[index];
-  let trail = select(mix(TRAILS.x, TRAILS.y, params.strength) * size, LAST_TRAIL, last);
+  let trail = select(TRAIL * size, LAST_TRAIL, last);
   let age = t - b;
   let front = WAVE_FROM * (2.0 * age / WAVE_BEATS - 1.0);
   return Wave(index, WAVE_WAYS[index], front, size, trail, age);
@@ -306,7 +305,7 @@ fn ahead(w: Wave, p: vec2f) -> f32 {
 
 fn waveHeight(w: Wave, p: vec2f) -> f32 {
   let q = ahead(w, p) / CREST;
-  return w.size * mix(HEIGHTS.x, HEIGHTS.y, params.strength) * exp(-q * q);
+  return w.size * HEIGHT * exp(-q * q);
 }
 
 fn foamOf(w: Wave, p: vec2f) -> f32 {
@@ -457,7 +456,7 @@ fn reachOf(squash: f32, lean: f32) -> f32 {
     c = mix(GUMMY_MIDS[BLOCK_COLORS[hitBlock]], c, UNDER_WATER);
   }
   c = mix(c, FOAM, foam);
-  let ring = RING + RING_RISE * height / HEIGHTS.y;
+  let ring = RING + RING_RISE * height / HEIGHT;
   c = mix(c, FOAM, clamp((ring - ringGap) / px + 0.5, 0.0, 1.0));
 
   let hit = nearest < seaT;
@@ -495,8 +494,8 @@ fn reachOf(squash: f32, lean: f32) -> f32 {
  * crest and leaves round bubbles of foam behind it, which shrink away one by one. The fourth wave
  * is larger. The blocks squash and jiggle as the crests reach them, with rings of foam where they
  * come out of the water. Over the last four beats of the loop a wave comes from the far side,
- * covers the sea with foam and shakes the blocks hard. The macro is how strong the waves are, which
- * is how high they are, how far their foam goes and how much the blocks jiggle.
+ * covers the sea with foam and shakes the blocks hard. The macro is how soft the blocks are, which
+ * is how much they squash and how slowly and long they jiggle.
  */
 export const gummyBlocks: VideoProgram = {
   id: "gummy-blocks",
@@ -521,6 +520,8 @@ export const gummyBlocks: VideoProgram = {
     const writeMoves = (t: number, macro: number): void => {
       const squashBy = mix(SQUASHES[0], SQUASHES[1], macro);
       const shakeBy = mix(SHAKES[0], SHAKES[1], macro);
+      const cycles = mix(JIGGLE_CYCLES[0], JIGGLE_CYCLES[1], macro);
+      const decay = mix(JIGGLE_DECAYS[0], JIGGLE_DECAYS[1], macro);
       const first = WAVE_EVERY * Math.floor(t / WAVE_EVERY);
       for (const [i, block] of BLOCKS.entries()) {
         let squash = 0;
@@ -548,8 +549,8 @@ export const gummyBlocks: VideoProgram = {
             continue;
           }
           const by = index === LAST_WAVE ? shakeBy : squashBy * wave.size;
-          squash += by * jiggle(since);
-          const lean = LEAN * by * jiggle(since - LEAN_LAG);
+          squash += by * jiggle(since, cycles, decay);
+          const lean = LEAN * by * jiggle(since - LEAN_LAG, cycles, decay);
           leanX += wave.wayX * lean;
           leanZ += wave.wayZ * lean;
         }
@@ -576,7 +577,6 @@ export const gummyBlocks: VideoProgram = {
     return {
       encode: (encoder, t, macro) => {
         paramsData[0] = t;
-        paramsData[1] = macro;
         writeMoves(t, macro);
         device.queue.writeBuffer(paramsBuffer, 0, paramsData);
         const pass = encoder.beginRenderPass(passDescriptor);
