@@ -3,6 +3,7 @@ import { animeEye } from "./anime-eye.ts";
 import { arcRings } from "./arc-rings.ts";
 import { bonfire } from "./bonfire.ts";
 import { checkerTwist } from "./checker-twist.ts";
+import { clione } from "./clione.ts";
 import { cloudBlobs } from "./cloud-blobs.ts";
 import { contourLines } from "./contour-lines.ts";
 import { coralReef } from "./coral-reef.ts";
@@ -69,6 +70,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   giantCursor,
   keyboardWave,
   animeEye,
+  clione,
   text1,
   text2,
   text3,
