@@ -18,6 +18,7 @@ import { harmonograph } from "./harmonograph.ts";
 import { isoBlocks } from "./iso-blocks.ts";
 import { keyboardWave } from "./keyboard-wave.ts";
 import { lowPolyTerrain } from "./low-poly-terrain.ts";
+import { nixieTubes } from "./nixie-tubes.ts";
 import { paperLayers } from "./paper-layers.ts";
 import { petalWind } from "./petal-wind.ts";
 import { plexus } from "./plexus.ts";
@@ -73,6 +74,7 @@ export const videoPrograms: readonly VideoProgram[] = [
   animeEye,
   clione,
   hallucigenia,
+  nixieTubes,
   text1,
   text2,
   text3,
