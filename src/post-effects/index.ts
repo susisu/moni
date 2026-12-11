@@ -4,6 +4,7 @@ import { beatShake } from "./beat-shake.ts";
 import { beatZoom } from "./beat-zoom.ts";
 import { crt } from "./crt.ts";
 import { duotone } from "./duotone.ts";
+import { gameLcd } from "./game-lcd.ts";
 import { halftone } from "./halftone.ts";
 import { hueRotate } from "./hue-rotate.ts";
 import { invert } from "./invert.ts";
@@ -38,4 +39,5 @@ export const postEffects: readonly PostEffect[] = [
   mosaic,
   halftone,
   outline,
+  gameLcd,
 ];
