@@ -1,4 +1,5 @@
 import type { PostEffect } from "../post-effect.ts";
+import { asciiArt } from "./ascii-art.ts";
 import { beatGlitch } from "./beat-glitch.ts";
 import { beatShake } from "./beat-shake.ts";
 import { beatZoom } from "./beat-zoom.ts";
@@ -40,4 +41,5 @@ export const postEffects: readonly PostEffect[] = [
   halftone,
   outline,
   gameLcd,
+  asciiArt,
 ];
