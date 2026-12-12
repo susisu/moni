@@ -67,7 +67,9 @@ fn pulse(age: f32) -> f32 {
   let p = position.xy - CENTER;
   let u = fract(params.t);
   let twist = mix(WEAK_TWIST, STRONG_TWIST, params.twistiness);
+  let halfTwistCos = cos(twist / 2.0);
   let angle = atan2(p.y, p.x);
+  let r = length(p);
 
   var alpha = 0.0;
   // The ring at i = -1 is behind NEAR, but the lines from it to the next ring can be on the screen.
@@ -76,20 +78,29 @@ fn pulse(age: f32) -> f32 {
     if (z + 1.0 <= NEAR) {
       continue;
     }
+    let near = max(z, NEAR);
+    let radius = FOCAL / near;
+    let nextRadius = FOCAL / (z + 1.0);
+    // Skip the ring if none of its lines reaches p. The sides of the ring are at least
+    // radius * cos(SECTOR / 2) away from the center, and the lines to the next ring, which turn less
+    // than twist, at least nextRadius * cos(twist / 2)^2. The lines are the widest at depth near.
+    let reach = clamp(STROKE_WIDTH / near, MIN_STROKE_WIDTH, MAX_STROKE_WIDTH) / 2.0 + 0.5;
+    let innerRadius = min(radius * cos(SECTOR / 2.0), nextRadius * halfTwistCos * halfTwistCos);
+    if (r > radius + reach || r < innerRadius - reach) {
+      continue;
+    }
+
     let rotation = twist * z;
     // The corners on both sides of p. A pixel in this sector is closest to the side between them.
     let k = floor((angle - rotation) / SECTOR);
     let corner = vec2f(cos(rotation + k * SECTOR), sin(rotation + k * SECTOR));
     let nextCorner = rotate(corner, SECTOR);
-    let near = max(z, NEAR);
-    let radius = FOCAL / near;
     alpha = max(alpha, stroke(sdSegment(p, corner * radius, nextCorner * radius).x, 1.0 / near));
 
     // The lines from the corners k - 1 to k + 1 to those of the next ring, which are farther around
     // by twist. The lines from the other corners stay away from this sector. The part of a line in
     // front of NEAR, s of its length, is cut off.
     let s = near - z;
-    let nextRadius = FOCAL / (z + 1.0);
     for (var j = -1.0; j <= 1.0; j += 1.0) {
       let c = rotate(corner, j * SECTOR);
       let twisted = rotate(c, twist);
