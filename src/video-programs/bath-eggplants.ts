@@ -403,6 +403,13 @@ fn shade(part: u32, index: u32, p: vec3f, normal: vec3f, ray: vec3f) -> vec3f {
     for (var k = 0u; k < 3u; k++) {
       let a = cones[k][0];
       let b = cones[k][1];
+      // Skip the cone if the ray passes out of a ball around it, wider by a pixel for the edge.
+      let ballAt = 0.5 * (a + b) - EYE;
+      let ballAlong = dot(ballAt, ray);
+      let ballReach = 0.5 * distance(a, b) + max(radii[k].x, radii[k].y) + px;
+      if (ballAlong * ballAlong - dot(ballAt, ballAt) + ballReach * ballReach <= 0.0) {
+        continue;
+      }
       let hit = roundCone(EYE, ray, a, b, radii[k].x, radii[k].y);
       if (hit.x < nearest) {
         nearest = hit.x;
