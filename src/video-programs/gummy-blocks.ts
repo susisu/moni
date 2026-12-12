@@ -326,14 +326,21 @@ fn foamAt(p: vec2f, waves: array<Wave, 2>) -> f32 {
 fn bubbles(p: vec2f, waves: array<Wave, 2>, px: f32) -> f32 {
   let home = floor(p / BUBBLE_CELL);
   var cover = 0.0;
-  for (var dy = -1; dy <= 1; dy++) {
-    for (var dx = -1; dx <= 1; dx++) {
-      let cell = home + vec2f(f32(dx), f32(dy));
-      let random = cellRandoms(bitcast<vec2u>(vec2i(cell)));
-      let at = (cell + 0.2 + 0.6 * random.xy) * BUBBLE_CELL;
-      let more = foamAt(at, waves) - random.z;
-      let radius = BUBBLE * mix(0.6, 1.0, random.w) * clamp(4.0 * more, 0.0, 1.0);
-      cover = max(cover, clamp((radius - distance(p, at)) / px + 0.5, 0.0, 1.0));
+  // The cells around home, starting from home, which covers p the most often.
+  for (var n = 0; n < 9; n++) {
+    let k = (n + 4) % 9;
+    let cell = home + vec2f(f32(k % 3 - 1), f32(k / 3 - 1));
+    let random = cellRandoms(bitcast<vec2u>(vec2i(cell)));
+    let at = (cell + 0.2 + 0.6 * random.xy) * BUBBLE_CELL;
+    let maxRadius = BUBBLE * mix(0.6, 1.0, random.w);
+    if (distance(p, at) >= maxRadius + 0.5 * px) {
+      continue;
+    }
+    let more = foamAt(at, waves) - random.z;
+    let radius = maxRadius * clamp(4.0 * more, 0.0, 1.0);
+    cover = max(cover, clamp((radius - distance(p, at)) / px + 0.5, 0.0, 1.0));
+    if (cover >= 1.0) {
+      break;
     }
   }
   return cover;
