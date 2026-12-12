@@ -15,6 +15,7 @@ const RADIUS = 430.0;
 // of GAP between them.
 const SLABS = 12u;
 const GAP = 6.0;
+const THICKNESS = 2.0 * RADIUS / f32(SLABS);
 // The normal is tilted by TILT rad from the vertical, in a direction that makes a turn in a loop.
 const TILT = 0.44;
 const LOOP_BEATS = ${LOOP_BEATS}.0;
@@ -50,22 +51,13 @@ fn rotate(v: vec3f, axis: vec3f, angle: f32) -> vec3f {
 }
 
 // The color of the slab i where the ray in the direction ray first meets it, with the distance to
-// the point in w, which is negative if the ray misses the slab.
-fn slab(i: u32, ray: vec3f, normal: vec3f, side: vec3f, offset: f32) -> vec4f {
-  let center = vec3f(0.0, 0.0, FOCAL) + side * select(-offset, offset, i % 2u == 0u);
-  // The ray is in the sphere between t0 and t1.
-  let b = dot(ray, center);
-  let disc = b * b - dot(center, center) + RADIUS * RADIUS;
-  if (disc < 0.0) {
-    return vec4f(-1.0);
-  }
-  let t0 = b - sqrt(disc);
-  let t1 = b + sqrt(disc);
+// the point in w, which is negative if the ray misses the slab. The ray is in the sphere that the
+// slab is cut from, around center, between t0 and t1.
+fn slab(i: u32, ray: vec3f, normal: vec3f, center: vec3f, t0: f32, t1: f32) -> vec4f {
   // The ray is between the cuts of the slab, at lo and hi along the normal from the center,
   // between t2 and t3.
-  let thickness = 2.0 * RADIUS / f32(SLABS);
-  let lo = -RADIUS + thickness * f32(i) + GAP / 2.0;
-  let hi = lo + thickness - GAP;
+  let lo = -RADIUS + THICKNESS * f32(i) + GAP / 2.0;
+  let hi = lo + THICKNESS - GAP;
   let rn = dot(ray, normal);
   let cn = dot(center, normal);
   let ta = (lo + cn) / rn;
@@ -86,6 +78,43 @@ fn slab(i: u32, ray: vec3f, normal: vec3f, side: vec3f, offset: f32) -> vec4f {
   let shade = min(floor(lit * SHADES), SHADES - 1.0) / (SHADES - 1.0);
   let brightness = mix(MIN_BRIGHTNESS, 1.0, shade);
   return vec4f(base * brightness, enter);
+}
+
+// What slab gives for the first of the even slabs, or the odd ones, that the ray meets, where
+// parity is 0 for the even ones and 1 for the odd ones.
+fn firstSlab(parity: u32, ray: vec3f, normal: vec3f, side: vec3f, offset: f32) -> vec4f {
+  let center = vec3f(0.0, 0.0, FOCAL) + side * select(-offset, offset, parity == 0u);
+  // The ray is in the sphere between t0 and t1.
+  let b = dot(ray, center);
+  let disc = b * b - dot(center, center) + RADIUS * RADIUS;
+  if (disc < 0.0) {
+    return vec4f(-1.0);
+  }
+  let t0 = b - sqrt(disc);
+  let t1 = b + sqrt(disc);
+  // Where the ray goes into the sphere, along the normal in slabs from the bottom of the sphere.
+  // Unless it is in a slab of the parity there, the ray first meets the next slab of the parity in
+  // the way that it goes along the normal.
+  let rn = dot(ray, normal);
+  let s = (t0 * rn - dot(center, normal) + RADIUS) / THICKNESS;
+  let j = clamp(i32(floor(s)), 0, i32(SLABS) - 1);
+  let up = rn > 0.0;
+  var i = j;
+  if (u32(j) % 2u != parity) {
+    i = select(j - 1, j + 1, up);
+  } else {
+    let f = s - f32(j);
+    let gap = GAP / 2.0 / THICKNESS;
+    if (up && f > 1.0 - gap) {
+      i = j + 2;
+    } else if (!up && f < gap) {
+      i = j - 2;
+    }
+  }
+  if (i < 0 || i >= i32(SLABS)) {
+    return vec4f(-1.0);
+  }
+  return slab(u32(i), ray, normal, center, t0, t1);
 }
 
 @fragment fn fs(@builtin(position) position: vec4f) -> @location(0) vec4f {
@@ -111,8 +140,8 @@ fn slab(i: u32, ray: vec3f, normal: vec3f, side: vec3f, offset: f32) -> vec4f {
       let q = p + (vec2f(f32(sx), f32(sy)) + 0.5) / f32(SAMPLES) - 0.5;
       let ray = normalize(vec3f(q, FOCAL));
       var nearest = vec4f(0.0, 0.0, 0.0, 1e9);
-      for (var i = 0u; i < SLABS; i++) {
-        let hit = slab(i, ray, normal, side, offset);
+      for (var parity = 0u; parity < 2u; parity++) {
+        let hit = firstSlab(parity, ray, normal, side, offset);
         if (hit.w > 0.0 && hit.w < nearest.w) {
           nearest = hit;
         }
