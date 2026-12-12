@@ -3,7 +3,7 @@ import type { VideoProgram } from "../video-program.ts";
 import type { Clock } from "./clock.ts";
 import { createEasing, stepEasingCurve, stepSegmentBeats, type Easing } from "./easing.ts";
 
-export const CHANNEL_COUNT = 4;
+export const CHANNEL_COUNT = 5;
 
 export const CHANNEL_POST_EFFECT_SLOT_COUNT = 3;
 

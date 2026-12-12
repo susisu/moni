@@ -45,8 +45,9 @@ const createState = (): CoreState => ({
     createChannel(firstProgram, 1),
     createChannel(firstProgram, 0),
     createChannel(firstProgram, 0),
+    createChannel(firstProgram, 0),
   ],
-  layers: { order: [2, 0, 3, 1] },
+  layers: { order: [2, 0, 4, 3, 1] },
   output: {
     postEffectSlots: [
       { postEffect: firstPostEffect, enabled: true },

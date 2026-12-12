@@ -139,16 +139,16 @@ export type KeyboardController = {
  * - Tab: skip
  * - Period / Comma: raise / lower the BPM by 0.01. With Option, by 1
  * - Slash: halve the BPM. With Option, double it. Does nothing if the result is out of range
- * - 1-4: select a channel
- * - Option + 1-4: restart a channel
+ * - 1-5: select a channel
+ * - Option + 1-5: restart a channel
  * - 9: select the output
  * - 0: select the UI channel
  * - Esc: deselect
- * - Q / W / E / R: fade the opacity of channel 1-4 to 1 or 0, alternately. With Option, set it
- *   instantly
- * - A / S / D / F: same as Q / W / E / R for the easing strength
- * - Z / X / C / V: same as Q / W / E / R for the macro
- * - P: same as Q / W / E / R for the opacity of the UI channel
+ * - Q / W / E / R / T: fade the opacity of channel 1-5 to 1 or 0, alternately. With Option, set
+ *   it instantly
+ * - A / S / D / F / G: same as Q / W / E / R / T for the easing strength
+ * - Z / X / C / V / B: same as Q / W / E / R / T for the macro
+ * - P: same as Q / W / E / R / T for the opacity of the UI channel
  * - Up / Down: select the previous / next parameter of the selected channel, the output, or the
  *   UI channel, wrapping around. With Option, select the first parameter
  * - Left / Right: change the selected parameter
@@ -165,9 +165,9 @@ export type KeyboardController = {
  *   - Post effect 1-5 of the output: same as those of a channel
  *   - Opacity and blend mode of the UI channel: same as those of a channel
  * - Enter: toggle the selected parameter
- *   - Opacity: same as Q / W / E / R for the selected channel
- *   - Easing strength: same as A / S / D / F for the selected channel
- *   - Macro: same as Z / X / C / V for the selected channel
+ *   - Opacity: same as Q / W / E / R / T for the selected channel
+ *   - Easing strength: same as A / S / D / F / G for the selected channel
+ *   - Macro: same as Z / X / C / V / B for the selected channel
  *   - Post effect 1-3: enable / disable the slot
  *   - Post effect 1-5 of the output: same as those of a channel
  *   - Opacity of the UI channel: same as P
@@ -555,6 +555,9 @@ export function startKeyboardController(
       case "Digit4":
         handleChannelKey(3, event);
         break;
+      case "Digit5":
+        handleChannelKey(4, event);
+        break;
       case "Digit9":
         selection.target = "output";
         break;
@@ -576,6 +579,9 @@ export function startKeyboardController(
       case "KeyR":
         handleToggleKey(opacityToggles, 3, event);
         break;
+      case "KeyT":
+        handleToggleKey(opacityToggles, 4, event);
+        break;
       case "KeyA":
         handleToggleKey(strengthToggles, 0, event);
         break;
@@ -588,6 +594,9 @@ export function startKeyboardController(
       case "KeyF":
         handleToggleKey(strengthToggles, 3, event);
         break;
+      case "KeyG":
+        handleToggleKey(strengthToggles, 4, event);
+        break;
       case "KeyZ":
         handleToggleKey(macroToggles, 0, event);
         break;
@@ -599,6 +608,9 @@ export function startKeyboardController(
         break;
       case "KeyV":
         handleToggleKey(macroToggles, 3, event);
+        break;
+      case "KeyB":
+        handleToggleKey(macroToggles, 4, event);
         break;
       case "KeyP":
         if (!event.repeat) {

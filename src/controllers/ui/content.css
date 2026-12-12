@@ -9,7 +9,7 @@
   height: 100%;
   padding: 6px;
   display: grid;
-  grid-template-columns: var(--side-width) repeat(4, var(--preview-width)) repeat(
+  grid-template-columns: var(--side-width) repeat(5, var(--preview-width)) repeat(
       2,
       var(--side-width)
     );
