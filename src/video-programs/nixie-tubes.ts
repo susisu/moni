@@ -106,25 +106,33 @@ const FIRST_STROKES = DIGITS.map((_, d) => DIGITS.slice(0, d).flat().length);
 /** A box as its lower left and upper right corners. */
 type Box = readonly [number, number, number, number];
 
-// The box around a stroke, taking an arc as its whole circle.
 function strokeBox(stroke: Stroke): Box {
   if ("a" in stroke) {
     const { a, b } = stroke;
     return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
   }
-  const { center, radius } = stroke;
-  return [center[0] - radius, center[1] - radius, center[0] + radius, center[1] + radius];
+  // An arc reaches farthest in x or y at its ends or at the quarter turns between them.
+  const { center, radius, from, span } = stroke;
+  const angles = [from, from + span];
+  for (let k = Math.ceil(from / (Math.PI / 2)); k * (Math.PI / 2) < from + span; k++) {
+    angles.push(k * (Math.PI / 2));
+  }
+  const xs = angles.map((angle) => center[0] + radius * Math.cos(angle));
+  const ys = angles.map((angle) => center[1] + radius * Math.sin(angle));
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
-const DIGIT_BOXES = DIGITS.map((strokes) => {
-  const boxes = strokes.map((stroke) => strokeBox(stroke));
+function boxAround(boxes: readonly Box[]): Box {
   return [
     Math.min(...boxes.map((box) => box[0])),
     Math.min(...boxes.map((box) => box[1])),
     Math.max(...boxes.map((box) => box[2])),
     Math.max(...boxes.map((box) => box[3])),
   ];
-});
+}
+
+const DIGIT_BOXES = DIGITS.map((strokes) => boxAround(strokes.map((stroke) => strokeBox(stroke))));
+const ALL_DIGITS_BOX = boxAround(DIGIT_BOXES);
 
 function wgslNumber(x: number): string {
   return x.toFixed(4);
@@ -155,6 +163,7 @@ const STROKE_BOXES = array(${DIGITS.flat()
   .map((stroke) => wgslVec4(strokeBox(stroke)))
   .join(", ")});
 const DIGIT_BOXES = array(${DIGIT_BOXES.map((box) => wgslVec4(box)).join(", ")});
+const ALL_DIGITS_BOX = ${wgslVec4(ALL_DIGITS_BOX)};
 const FIRST_STROKES = array(${[...FIRST_STROKES, STROKES.length].map((n) => `${n}u`).join(", ")});
 
 // The camera looks at LOOK from DISTANCE away, turned by YAW radians from the front of the tubes
@@ -174,6 +183,8 @@ const PIXEL = TAN_FOV / 540.0;
 // The tubes stand on the desk at y = 0 in a row along x, SPACING apart, facing -z. Each is a socket
 // up to SOCKET_TOP under a glass cylinder of RADIUS up to GLASS_TOP, capped by a dome DOME high.
 const TUBES = 6u;
+// The place of the digit each tube shows in the count.
+const PLACES = array(100000u, 10000u, 1000u, 100u, 10u, 1u);
 const SPACING = 1.25;
 const RADIUS = 0.5;
 const SOCKET_TOP = 0.3;
@@ -235,11 +246,8 @@ fn digitAt(i: u32, t: f32) -> u32 {
   if (u >= LOOP_BEATS - 1.0) {
     return (u32(floor(u * SPIN_RATE)) + i * SPIN_OFFSET) % 10u;
   }
-  var count = COUNT_FROM + u32(floor(u * countRate()));
-  for (var k = i; k < TUBES - 1u; k++) {
-    count /= 10u;
-  }
-  return count % 10u;
+  let count = COUNT_FROM + u32(floor(u * countRate()));
+  return count / PLACES[i] % 10u;
 }
 
 // When the digits last changed before t.
@@ -285,8 +293,11 @@ fn cathode(p: vec2f, d: u32, reach: f32) -> f32 {
     let s = STROKES[k];
     let e = STROKE_ENDS[k];
     let kind = STROKE_KINDS[k];
-    let onArc = arc(p, s.xy, s.z, e.xy, e.zw, kind);
-    dist = min(dist, select(onArc, segment(p, s.xy, s.zw), kind == ${StrokeKind.segment}u));
+    if (kind == ${StrokeKind.segment}u) {
+      dist = min(dist, segment(p, s.xy, s.zw));
+    } else {
+      dist = min(dist, arc(p, s.xy, s.z, e.xy, e.zw, kind));
+    }
   }
   return dist;
 }
@@ -355,24 +366,39 @@ fn tube(i: u32, origin: vec3f, direction: vec3f, behind: vec3f, t: f32) -> vec3f
   let fading = max(1.0 - (t - changed) / AFTERGLOW, 0.0);
 
   var c = behind + GLOW * HAZE;
-  for (var k = 9; k >= 0; k--) {
-    let d = LAYERS[k];
-    let along = (LAYER_FRONT + LAYER_GAP * f32(k) - o.z) / direction.z;
-    let h = o + along * direction;
-    let p = vec2f(h.x, h.y - DIGIT_Y) / DIGIT_SIZE;
-    let px = along * PIXEL / max(abs(direction.z), 0.3);
-    let level = select(select(0.0, fading, d == previous), 1.0, d == now);
-    let reach = (select(WIRE_WIDTH, GLOW_STEPS.y, level > 0.0) + px) / DIGIT_SIZE;
-    if (outside(p, DIGIT_BOXES[d]) > reach) {
-      continue;
+  // Skip all the cathodes if the ray passes far from them between the front and back layers.
+  let frontAlong = (LAYER_FRONT - o.z) / direction.z;
+  let backAlong = (LAYER_FRONT + LAYER_GAP * 9.0 - o.z) / direction.z;
+  let frontH = o + frontAlong * direction;
+  let backH = o + backAlong * direction;
+  let frontP = vec2f(frontH.x, frontH.y - DIGIT_Y) / DIGIT_SIZE;
+  let backP = vec2f(backH.x, backH.y - DIGIT_Y) / DIGIT_SIZE;
+  let maxPx = max(frontAlong, backAlong) * PIXEL / max(abs(direction.z), 0.3);
+  let maxReach = (GLOW_STEPS.y + maxPx) / DIGIT_SIZE;
+  let gap = max(
+    max(ALL_DIGITS_BOX.xy - max(frontP, backP), min(frontP, backP) - ALL_DIGITS_BOX.zw),
+    vec2f(0.0),
+  );
+  if (length(gap) <= maxReach) {
+    for (var k = 9; k >= 0; k--) {
+      let d = LAYERS[k];
+      let along = (LAYER_FRONT + LAYER_GAP * f32(k) - o.z) / direction.z;
+      let h = o + along * direction;
+      let p = vec2f(h.x, h.y - DIGIT_Y) / DIGIT_SIZE;
+      let px = along * PIXEL / max(abs(direction.z), 0.3);
+      let level = select(select(0.0, fading, d == previous), 1.0, d == now);
+      let reach = (select(WIRE_WIDTH, GLOW_STEPS.y, level > 0.0) + px) / DIGIT_SIZE;
+      if (outside(p, DIGIT_BOXES[d]) > reach) {
+        continue;
+      }
+      let dist = cathode(p, d, reach) * DIGIT_SIZE;
+      let wire = cover(dist, WIRE_WIDTH, px);
+      c = mix(c, WIRE, wire * (1.0 - level));
+      c += GLOW * level * (
+        GLOW_LEVELS.x * cover(dist, GLOW_STEPS.x, px) + GLOW_LEVELS.y * cover(dist, GLOW_STEPS.y, px)
+      );
+      c = mix(c, CORE, wire * level);
     }
-    let dist = cathode(p, d, reach) * DIGIT_SIZE;
-    let wire = cover(dist, WIRE_WIDTH, px);
-    c = mix(c, WIRE, wire * (1.0 - level));
-    c += GLOW * level * (
-      GLOW_LEVELS.x * cover(dist, GLOW_STEPS.x, px) + GLOW_LEVELS.y * cover(dist, GLOW_STEPS.y, px)
-    );
-    c = mix(c, CORE, wire * level);
   }
 
   let meshAlong = (MESH_Z - o.z) / direction.z;
