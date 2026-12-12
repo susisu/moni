@@ -23,14 +23,14 @@ const ACCENT = 0xff5ab4u;
 // It goes around in a circle of PARTICLE_WOBBLE px 1 to 3 times in a loop. A particle is DIM times
 // as bright as when it is lit, and gets LIT_GROWTH times larger and has a halo of HALO times its
 // radius and HALO_ALPHA when it is lit.
-const PARTICLE_LAYERS = 4;
+const PARTICLE_LAYERS = 3;
 const CELL = 60.0;
 const PERIOD_STEP = 2;
-const MIN_DENSITY = 0.08;
-const MAX_DENSITY = 0.5;
+const MIN_DENSITY = 0.107;
+const MAX_DENSITY = 0.667;
 const NEAR_RADIUS = 2.6;
-const FAR_RADIUS = 1.0;
-const FAR_BRIGHTNESS = 0.35;
+const FAR_RADIUS = 0.7;
+const FAR_BRIGHTNESS = 0.2;
 const PARTICLE_WOBBLE = 6.0;
 const DIM = 0.3;
 const LIT_GROWTH = 0.6;
@@ -50,11 +50,12 @@ const RING_BEATS = 0.6;
 
 // The jellyfish rise through the screen once in a loop. Each is at a fraction of the width, a
 // depth, a fraction of the way up at the start, and pulses a number of times in a loop. A
-// jellyfish is 1 to JELLY_FAR_SCALE times as large and 1 to FAR_BRIGHTNESS times as bright from
-// near to far, and sways by up to JELLY_SWAY px to the sides once in a loop. It rises faster by up
-// to PUSH times as it squeezes its bell.
+// jellyfish is 1 to JELLY_FAR_SCALE times as large and 1 to JELLY_FAR_BRIGHTNESS times as bright
+// from near to far, and sways by up to JELLY_SWAY px to the sides once in a loop. It rises faster
+// by up to PUSH times as it squeezes its bell.
 const JELLIES = 4u;
 const JELLY_FAR_SCALE = 0.45;
+const JELLY_FAR_BRIGHTNESS = 0.35;
 const JELLY_SWAY = 40.0;
 const PUSH = 0.8;
 // The bell is BELL_WIDTH px wide on each side and BELL_HEIGHT px high, and gets SQUEEZE times
@@ -299,7 +300,7 @@ fn jelly(q: vec2f, i: u32) -> vec3f {
 
   let edge = smoothstep(-0.75, 0.75, (w - abs(p.x)) * scale);
   let accent = band((p.y - rim) * scale, RIM_LINE) * edge;
-  let brightness = mix(1.0, FAR_BRIGHTNESS, j.y);
+  let brightness = mix(1.0, JELLY_FAR_BRIGHTNESS, j.y);
   return brightness * (glow * rgb(GLOW) + accent * rgb(ACCENT));
 }
 
