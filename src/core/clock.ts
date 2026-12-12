@@ -29,9 +29,9 @@ export function advanceBeats(beats: number, bpm: number, rate: number, elapsedMs
   return beats + (elapsedMs * bpm * rate) / 60_000;
 }
 
-/** Returns the smallest multiple of 8 that is greater than `beats`. */
-export function skipBeats(beats: number): number {
-  return (Math.floor(beats / 8) + 1) * 8;
+/** Returns the smallest multiple of `unit` that is greater than `beats`. */
+export function skipBeats(beats: number, unit: number): number {
+  return (Math.floor(beats / unit) + 1) * unit;
 }
 
 /** Operations on the clock, through which controllers change it. */
@@ -40,8 +40,8 @@ export type ClockControls = {
   /** Sets the BPM, clamped to [1, 573]. */
   readonly setBpm: (bpm: number) => void;
   readonly setRate: (rate: number) => void;
-  /** Advances the beats to the next multiple of 8. */
-  readonly skip: () => void;
+  /** Advances the beats to the next multiple of `unit`. */
+  readonly skip: (unit: number) => void;
 };
 
 export function createClockControls(clock: Clock): ClockControls {
@@ -55,9 +55,9 @@ export function createClockControls(clock: Clock): ClockControls {
       // oxlint-disable-next-line no-param-reassign
       clock.rate = rate;
     },
-    skip: () => {
+    skip: (unit) => {
       // oxlint-disable-next-line no-param-reassign
-      clock.beats = skipBeats(clock.beats);
+      clock.beats = skipBeats(clock.beats, unit);
     },
   };
 }

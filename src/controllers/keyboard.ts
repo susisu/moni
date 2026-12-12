@@ -136,7 +136,7 @@ export type KeyboardController = {
  * - Space: tap tempo
  * - Left Shift (hold): nudge slower
  * - Right Shift (hold): nudge faster
- * - Tab: skip
+ * - Tab: skip to the next multiple of 8 beats. With Option, to the next multiple of 32
  * - Period / Comma: raise / lower the BPM by 0.01. With Option, by 1
  * - Slash: halve the BPM. With Option, double it. Does nothing if the result is out of range
  * - 1-5: select a channel
@@ -529,7 +529,7 @@ export function startKeyboardController(
         // Prevents moving the focus.
         event.preventDefault();
         if (!event.repeat) {
-          clock.skip();
+          clock.skip(event.altKey ? 32 : 8);
         }
         break;
       case "Period":

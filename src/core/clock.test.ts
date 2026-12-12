@@ -25,14 +25,17 @@ describe("advanceBeats", () => {
 });
 
 describe("skipBeats", () => {
-  it("returns the next multiple of 8", () => {
-    expect(skipBeats(0.5)).toBe(8);
-    expect(skipBeats(13.5)).toBe(16);
+  it("returns the next multiple of the unit", () => {
+    expect(skipBeats(0.5, 8)).toBe(8);
+    expect(skipBeats(13.5, 8)).toBe(16);
+    expect(skipBeats(13.5, 32)).toBe(32);
+    expect(skipBeats(40, 32)).toBe(64);
   });
 
-  it("returns the multiple of 8 after the beats when the beats is a multiple of 8", () => {
-    expect(skipBeats(0)).toBe(8);
-    expect(skipBeats(16)).toBe(24);
+  it("returns the multiple of the unit after the beats when the beats is a multiple of it", () => {
+    expect(skipBeats(0, 8)).toBe(8);
+    expect(skipBeats(16, 8)).toBe(24);
+    expect(skipBeats(32, 32)).toBe(64);
   });
 });
 
