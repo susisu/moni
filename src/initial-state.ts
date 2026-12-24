@@ -54,7 +54,7 @@ export const INITIAL_STATE: SavedState = {
     },
     {
       program: "text-1",
-      opacity: 0,
+      opacity: 1,
       blendMode: "screen",
       easing: { curve: "inOut", strength: 0, segmentBeats: 8 },
       macro: 0,
